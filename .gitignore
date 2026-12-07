@@ -1,0 +1,12 @@
+# Yazma sırasında oluşan geçici ve kilit dosyaları
+data/*.tmp
+data/*.lock
+
+# Editör / işletim sistemi dosyaları
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Test betiğinin geçici çalışma klasörü
+tests/calisma/
