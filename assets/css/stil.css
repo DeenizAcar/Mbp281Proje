@@ -524,6 +524,68 @@ textarea:focus { outline: none; border-color: var(--vurgu); box-shadow: 0 0 0 3p
 .onay-kutusu h1 { color: var(--tehlike); }
 .onay-kutusu ul { margin: .3rem 0 1rem; }
 
+/* ---------- İnisiyatif sırası ---------- */
+.tur-sayaci {
+    font-family: Cinzel, Georgia, serif;
+    letter-spacing: .08em;
+    color: var(--metin-soluk);
+}
+.tur-sayaci strong { color: var(--vurgu); font-size: 1.3rem; }
+
+.inisiyatif-formu {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto auto;
+    gap: .6rem;
+    align-items: end;
+    margin-bottom: .6rem;
+}
+
+.hizli-ekle { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin: .4rem 0 1rem; }
+.hizli-dugme {
+    font: inherit;
+    font-size: .9rem;
+    color: var(--metin);
+    background: var(--panel-2);
+    border: 1px dashed var(--kenar);
+    border-radius: 999px;
+    padding: .15rem .7rem;
+    min-height: 32px;
+    cursor: pointer;
+}
+.hizli-dugme:hover { border-color: var(--vurgu); color: var(--vurgu); }
+
+.inisiyatif-listesi { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .4rem; }
+.inisiyatif-listesi li {
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
+    gap: .8rem;
+    align-items: center;
+    padding: .35rem .5rem .35rem .35rem;
+    border: 1px solid var(--kenar);
+    border-radius: 5px;
+    background: var(--panel-2);
+    transition: border-color .15s, box-shadow .15s;
+}
+.inisiyatif-degeri {
+    display: grid;
+    place-items: center;
+    height: 2.4rem;
+    font-family: Cinzel, Georgia, serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--vurgu);
+    border: 1px solid var(--kenar);
+    border-radius: 4px;
+    background: var(--girdi);
+}
+.inisiyatif-adi { overflow-wrap: anywhere; }
+/* Sırası gelen katılımcı altın çerçeveyle parlar */
+.inisiyatif-listesi li.siradaki {
+    border-color: var(--vurgu);
+    box-shadow: 0 0 0 2px var(--vurgu) inset, 0 0 18px rgba(201, 164, 92, .25);
+}
+.inisiyatif-listesi li.siradaki .inisiyatif-adi::before { content: "▶ "; color: var(--vurgu); }
+
 /* ---------- Mobil ---------- */
 @media (max-width: 760px) {
     body { font-size: 1.05rem; }
@@ -534,6 +596,8 @@ textarea:focus { outline: none; border-color: var(--vurgu); box-shadow: 0 0 0 3p
     .kart-izgara,
     .npc-listesi { grid-template-columns: 1fr; }
     .form-dugmeler .dugme { flex: 1; }
+    .inisiyatif-formu { grid-template-columns: 1fr 1fr; }
+    .inisiyatif-formu .alan:first-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 420px) {

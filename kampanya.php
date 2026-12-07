@@ -143,4 +143,45 @@ require __DIR__ . '/includes/ust.php';
         </ol>
     <?php endif; ?>
 </section>
+
+<!-- ============ İnisiyatif sırası (yalnızca JavaScript, hiçbir şey kaydetmez) ============ -->
+<section class="panel" id="inisiyatif" data-inisiyatif>
+    <div class="bolum-baslik">
+        <h2>İnisiyatif Sırası</h2>
+        <span class="tur-sayaci">Tur <strong data-tur>1</strong></span>
+    </div>
+    <p class="soluk">Savaş başında katılımcıları ekleyin; sıra büyükten küçüğe dizilir. Bu araç hiçbir şey kaydetmez, sayfa yenilenince sıfırlanır.</p>
+
+    <form class="inisiyatif-formu" data-inisiyatif-formu novalidate>
+        <label class="alan">
+            <span>Ad</span>
+            <input type="text" name="ad" maxlength="40" placeholder="ör. Goblin 1" autocomplete="off">
+        </label>
+        <label class="alan alan-sayi">
+            <span>İnisiyatif</span>
+            <input type="number" name="deger" min="-10" max="50" step="1">
+        </label>
+        <button type="button" class="dugme" data-zar-at title="1–20 arası rastgele sayı">🎲 d20 at</button>
+        <button type="submit" class="dugme dugme-ana">Ekle</button>
+    </form>
+    <p class="alan-hata" data-inisiyatif-hata role="alert" hidden></p>
+
+    <?php if ($tumNpcler): ?>
+        <div class="hizli-ekle">
+            <span class="soluk">Hızlı ekle:</span>
+            <?php foreach ($tumNpcler as $npc): ?>
+                <button type="button" class="hizli-dugme" data-hizli-ad="<?= e($npc['ad']) ?>"><?= e($npc['ad']) ?></button>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <ol class="inisiyatif-listesi" data-inisiyatif-listesi></ol>
+    <p class="bos-durum" data-inisiyatif-bos>Sıra boş. Savaşa katılanları ekleyin.</p>
+
+    <div class="dugme-grubu">
+        <button type="button" class="dugme dugme-ana" data-sonraki>Sıradaki ▶</button>
+        <button type="button" class="dugme dugme-tehlike" data-sifirla>Sırayı temizle</button>
+    </div>
+</section>
+<script src="assets/js/inisiyatif.js" defer></script>
 <?php require __DIR__ . '/includes/alt.php'; ?>
