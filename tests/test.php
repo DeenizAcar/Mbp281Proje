@@ -463,7 +463,9 @@ kontrol($oyuncular === $sirali, 'Oyuncu sayısına göre sıralama (çoktan aza)
 
 // NPC tür filtresi
 $c = istek('GET', 'kampanya.php?id=' . $kId . '&tur=Canavar');
-kontrol(strpos($c['govde'], 'Kül Kral Vardrun') !== false && strpos($c['govde'], 'Rahibe Ilsevel') === false, 'NPC tür filtresi çalışıyor');
+// Yalnızca NPC kartlarındaki başlıklara bak (inisiyatif aracındaki "hızlı ekle" düğmeleri tüm adları içerir)
+preg_match_all('#<h3>([^<]+)</h3>#', explode('id="seanslar"', $c['govde'])[0], $m);
+kontrol($m[1] === ['Kül Kral Vardrun'], 'NPC tür filtresi çalışıyor (yalnızca Canavar türü listelendi)');
 $c = istek('GET', 'kampanya.php?id=4e8f2a6c0d1b9375');
 kontrol(strpos($c['govde'], 'Henüz kayıt eklenmedi') !== false, 'NPC\'si olmayan kampanyada "Henüz kayıt eklenmedi"');
 $c = istek('GET', 'kampanya.php?id=7b3d9e1c4f8a2065&tur=Canavar');
