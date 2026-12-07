@@ -20,6 +20,12 @@ function tercihYaz(anahtar, deger) {
     } catch (hata) { /* yok say */ }
 }
 
+function tercihSil(anahtar) {
+    try {
+        localStorage.removeItem(anahtar);
+    } catch (hata) { /* yok say */ }
+}
+
 // ---------- 1) Tema (koyu parşömen / açık) ----------
 // Sayfa açılırken tema zaten ust.php'deki küçük betikle uygulanır.
 // Burada sadece düğmeye basınca tema değişir ve tercih kaydedilir.
@@ -77,8 +83,89 @@ function degisiklikIzlemeyiHazirla() {
     });
 }
 
+// ---------- 4) Filtre / sıralama hafızası ----------
+// <form data-hatirla="anahtar"> formunun seçimleri (arama, durum, tür, sıralama)
+// gönderilince localStorage'a JSON olarak yazılır. Sayfa daha sonra filtresiz
+// açılırsa (URL'de bu alanlar yoksa) kayıtlı seçimlerle yeniden yüklenir.
+// Filtrelemeyi her zaman PHP yapar; JavaScript yalnızca seçimleri hatırlar.
+function filtreHafizasiniHazirla() {
+    var parametreler = new URLSearchParams(window.location.search);
+
+    document.querySelectorAll('form[data-hatirla]').forEach(function (form) {
+        var anahtar = form.getAttribute('data-hatirla');
+        // Gizli alanlar (ör. kampanya id) hatırlanmaz, yalnızca kullanıcının seçtikleri
+        var alanlar = form.querySelectorAll('input[name]:not([type="hidden"]), select[name]');
+
+        // "Temizle" bağlantısı ?temizle=1 ile gelir: kayıtlı seçimleri unut
+        if (parametreler.has('temizle')) {
+            tercihSil(anahtar);
+            return;
+        }
+
+        // Form gönderilirken seçimleri kaydet
+        form.addEventListener('submit', function () {
+            var secimler = {};
+            alanlar.forEach(function (alan) {
+                secimler[alan.name] = alan.value;
+            });
+            tercihYaz(anahtar, JSON.stringify(secimler));
+        });
+
+        // URL'de zaten bir seçim varsa ona dokunma
+        var urldeSecimVar = Array.prototype.some.call(alanlar, function (alan) {
+            return parametreler.has(alan.name);
+        });
+        if (urldeSecimVar) {
+            return;
+        }
+
+        // Kayıtlı seçimleri oku ve forma yerleştir
+        var kayitli;
+        try {
+            kayitli = JSON.parse(tercihOku(anahtar) || 'null');
+        } catch (hata) {
+            kayitli = null; // bozuk kayıt: yok say
+        }
+        if (!kayitli || typeof kayitli !== 'object') {
+            return;
+        }
+
+        var degisti = false;
+        alanlar.forEach(function (alan) {
+            var deger = kayitli[alan.name];
+            if (typeof deger === 'string' && deger !== alan.value) {
+                alan.value = deger;
+                // <select>'te olmayan bir değer verilirse tarayıcı kabul etmez; o zaman değişmiş sayma
+                if (alan.value === deger) {
+                    degisti = true;
+                }
+            }
+        });
+
+        // Varsayılandan farklı bir seçim varsa sayfayı o seçimle yeniden yükle.
+        // location.replace geçmişe yeni kayıt eklemez; geri tuşu döngüye girmez.
+        if (degisti) {
+            var adres = new URL(form.action);
+            adres.search = new URLSearchParams(new FormData(form)).toString();
+            window.location.replace(adres.toString());
+        }
+    });
+
+    // Açılır listeden seçim yapılınca formu hemen gönder (Uygula'ya basmaya gerek yok)
+    document.querySelectorAll('select[data-otomatik-gonder]').forEach(function (liste) {
+        liste.addEventListener('change', function () {
+            if (liste.form.requestSubmit) {
+                liste.form.requestSubmit(); // submit olayını da tetikler -> seçim kaydedilir
+            } else {
+                liste.form.submit();
+            }
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     temaDugmesiniHazirla();
     onayFormlariniHazirla();
     degisiklikIzlemeyiHazirla();
+    filtreHafizasiniHazirla();
 });

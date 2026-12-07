@@ -247,3 +247,76 @@ function seansSil(string $id): bool
 {
     return kayitSil(SEANS_DOSYASI, $id);
 }
+
+// ---------------------------------------------------------------------
+// Arama, filtre ve sıralama
+// Liste sayfaları önce JSON'dan tüm kayıtları okur, sonra bu fonksiyonlarla
+// süzer ve sıralar. Dosyaya hiçbir şey yazılmaz.
+// ---------------------------------------------------------------------
+
+// $arama: ad, dünya, sistem, özet veya etiketlerde geçen metin (büyük/küçük harf fark etmez)
+// $durum: '' ise hepsi, değilse yalnızca o durumdaki kampanyalar
+function kampanyalariFiltrele(array $kampanyalar, string $arama, string $durum): array
+{
+    $aranan = kucukHarf($arama);
+    $sonuc = [];
+    foreach ($kampanyalar as $kampanya) {
+        if ($durum !== '' && $kampanya['durum'] !== $durum) {
+            continue;
+        }
+        $aranacakMetin = kucukHarf(implode(' ', [
+            $kampanya['ad'], $kampanya['dunya'], $kampanya['sistem'], $kampanya['ozet'], implode(' ', $kampanya['etiketler']),
+        ]));
+        if ($aranan !== '' && strpos($aranacakMetin, $aranan) === false) {
+            continue;
+        }
+        $sonuc[] = $kampanya;
+    }
+    return $sonuc;
+}
+
+// $siralama: KAMPANYA_SIRALAMALARI anahtarlarından biri (yeni, eski, ad, oyuncu)
+function kampanyalariSirala(array $kampanyalar, string $siralama): array
+{
+    usort($kampanyalar, function ($a, $b) use ($siralama) {
+        if ($siralama === 'eski') {
+            return strcmp($a['olusturma_tarihi'], $b['olusturma_tarihi']);
+        }
+        if ($siralama === 'ad') {
+            return strcmp(siralamaAnahtari($a['ad']), siralamaAnahtari($b['ad']));
+        }
+        if ($siralama === 'oyuncu') {
+            return $b['oyuncu_sayisi'] <=> $a['oyuncu_sayisi'];
+        }
+        // 'yeni' (varsayılan): en son eklenen üstte
+        return strcmp($b['olusturma_tarihi'], $a['olusturma_tarihi']);
+    });
+    return $kampanyalar;
+}
+
+// $tur: '' ise hepsi, değilse yalnızca o türdeki (NPC / Oyuncu / Canavar) kayıtlar
+function npcleriFiltrele(array $npcler, string $tur): array
+{
+    if ($tur === '') {
+        return $npcler;
+    }
+    $sonuc = [];
+    foreach ($npcler as $npc) {
+        if ($npc['tur'] === $tur) {
+            $sonuc[] = $npc;
+        }
+    }
+    return $sonuc;
+}
+
+// $siralama: 'onem' (yüksekten düşüğe, eşitse ada göre) veya 'ad'
+function npcleriSirala(array $npcler, string $siralama): array
+{
+    usort($npcler, function ($a, $b) use ($siralama) {
+        if ($siralama === 'onem' && $a['onem'] !== $b['onem']) {
+            return $b['onem'] <=> $a['onem'];
+        }
+        return strcmp(siralamaAnahtari($a['ad']), siralamaAnahtari($b['ad']));
+    });
+    return $npcler;
+}

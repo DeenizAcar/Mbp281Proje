@@ -426,6 +426,56 @@ istek('POST', 'npc_sil.php?id=5a1e9c3d7b2f4860', ['csrf' => $csrf]);
 kontrol(idIleBulTest(veriOku('npc_ve_karakterler.json'), '5a1e9c3d7b2f4860') !== null, 'Giriş yapmadan NPC silinemedi');
 girisYap();
 
+// ---------- 5. Arama, filtre, sıralama ----------
+bolum('5. Arama, filtre, sıralama, boş liste mesajları');
+
+// Kart başlıklarını sayfadaki sırasıyla döndürür
+function kartBasliklari(string $html): array
+{
+    preg_match_all('#<h2><a href="kampanya\.php\?id=[a-f0-9]+">([^<]+)</a></h2>#', $html, $m);
+    return array_map('html_entity_decode', $m[1]);
+}
+
+$c = istek('GET', 'kampanyalar.php?q=' . urlencode('KÜL'));
+kontrol(kartBasliklari($c['govde']) === ['Kül Tacının Laneti'], 'Arama büyük/küçük harf duyarsız ("KÜL" -> "Kül Tacının Laneti")');
+$c = istek('GET', 'kampanyalar.php?q=' . urlencode('ŞEHİR'));
+kontrol(kartBasliklari($c['govde']) === ['Sisli Liman Entrikaları'], 'Etiketlerde de aranıyor, Türkçe İ/Ş doğru ("ŞEHİR" -> şehir etiketi)');
+$c = istek('GET', 'kampanyalar.php?durum=' . urlencode('Tamamlandı'));
+kontrol(kartBasliklari($c['govde']) === ['Yedi Fener Yolu'], 'Durum filtresi çalışıyor');
+$c = istek('GET', 'kampanyalar.php?q=' . urlencode('ejderhasız-kelime'));
+kontrol(strpos($c['govde'], 'Uygun kayıt bulunamadı') !== false && kartBasliklari($c['govde']) === [], 'Sonuç yoksa "Uygun kayıt bulunamadı"');
+$c = istek('GET', 'kampanyalar.php?durum=Bilinmeyen&sirala=hack');
+kontrol($c['kod'] === 200 && count(kartBasliklari($c['govde'])) === count(veriOku('kampanyalar.json')), 'Geçersiz filtre/sıralama değeri yok sayıldı');
+
+$c = istek('GET', 'kampanyalar.php?sirala=ad');
+$basliklar = kartBasliklari($c['govde']);
+$beklenen = $basliklar;
+usort($beklenen, function ($a, $b) {
+    $anahtar = function ($s) { return strtr(mb_strtolower(strtr($s, ['I' => 'ı', 'İ' => 'i'])), ['ç' => 'c~', 'ğ' => 'g~', 'ı' => 'h~', 'ö' => 'o~', 'ş' => 's~', 'ü' => 'u~']); };
+    return strcmp($anahtar($a), $anahtar($b));
+});
+kontrol($basliklar === $beklenen && count($basliklar) > 1, 'Ada göre sıralama (A-Z): ' . implode(' | ', $basliklar));
+$c = istek('GET', 'kampanyalar.php?sirala=oyuncu');
+$oyuncular = array_map(function ($b) { return (int) $b; }, (preg_match_all('#⚔ (\d+) oyuncu#', $c['govde'], $m) ? $m[1] : []));
+$sirali = $oyuncular;
+rsort($sirali);
+kontrol($oyuncular === $sirali, 'Oyuncu sayısına göre sıralama (çoktan aza)');
+
+// NPC tür filtresi
+$c = istek('GET', 'kampanya.php?id=' . $kId . '&tur=Canavar');
+kontrol(strpos($c['govde'], 'Kül Kral Vardrun') !== false && strpos($c['govde'], 'Rahibe Ilsevel') === false, 'NPC tür filtresi çalışıyor');
+$c = istek('GET', 'kampanya.php?id=4e8f2a6c0d1b9375');
+kontrol(strpos($c['govde'], 'Henüz kayıt eklenmedi') !== false, 'NPC\'si olmayan kampanyada "Henüz kayıt eklenmedi"');
+$c = istek('GET', 'kampanya.php?id=7b3d9e1c4f8a2065&tur=Canavar');
+kontrol(strpos($c['govde'], 'Uygun kayıt bulunamadı') !== false, 'NPC filtresinde sonuç yoksa "Uygun kayıt bulunamadı"');
+
+// Boş liste
+$kampanyaYedek = file_get_contents($calismaKlasoru . '/kampanyalar.json');
+file_put_contents($calismaKlasoru . '/kampanyalar.json', '[]');
+$c = istek('GET', 'kampanyalar.php');
+kontrol(strpos($c['govde'], 'Henüz kayıt eklenmedi') !== false, 'Kampanya yokken "Henüz kayıt eklenmedi"');
+file_put_contents($calismaKlasoru . '/kampanyalar.json', $kampanyaYedek);
+
 // ---------- Son kontrol ----------
 bolum('Sunucu günlüğü');
 $gunluk = (string) @file_get_contents($calismaKlasoru . '/sunucu.log');

@@ -9,14 +9,19 @@ girisGerekli();
 $id = alanDegeri($_GET, 'id');
 $kampanya = kayitBulVeyaDon(KAMPANYA_DOSYASI, $id, 'kampanya', 'kampanyalar.php');
 
-// Bu kampanyaya bağlı NPC'ler: önemi yüksek olan üstte, eşitse ada göre
-$npcler = kampanyayaAitKayitlar(NPC_DOSYASI, $id);
-usort($npcler, function ($a, $b) {
-    if ($a['onem'] !== $b['onem']) {
-        return $b['onem'] <=> $a['onem'];
-    }
-    return strcmp(siralamaAnahtari($a['ad']), siralamaAnahtari($b['ad']));
-});
+// NPC filtresi URL'den gelir: ?id=...&tur=Canavar&npc_sirala=ad (geçersiz değerler yok sayılır)
+$turFiltresi = alanDegeri($_GET, 'tur');
+if (!in_array($turFiltresi, NPC_TURLERI, true)) {
+    $turFiltresi = '';
+}
+$npcSiralama = alanDegeri($_GET, 'npc_sirala');
+if (!array_key_exists($npcSiralama, NPC_SIRALAMALARI)) {
+    $npcSiralama = 'onem';
+}
+
+// Bu kampanyaya bağlı NPC'ler -> türe göre süz -> sırala
+$tumNpcler = kampanyayaAitKayitlar(NPC_DOSYASI, $id);
+$npcler = npcleriSirala(npcleriFiltrele($tumNpcler, $turFiltresi), $npcSiralama);
 
 // Seans notları: en yeni seans üstte (YYYY-AA-GG metin olarak doğru sıralanır)
 $seanslar = kampanyayaAitKayitlar(SEANS_DOSYASI, $id);
@@ -61,12 +66,38 @@ require __DIR__ . '/includes/ust.php';
 <!-- ============ NPC ve karakterler ============ -->
 <section class="panel" id="npcler">
     <div class="bolum-baslik">
-        <h2>NPC ve Karakterler <span class="sayi">(<?= count($npcler) ?>)</span></h2>
+        <h2>NPC ve Karakterler <span class="sayi">(<?= count($tumNpcler) ?>)</span></h2>
         <a class="dugme dugme-ana dugme-kucuk" href="npc_form.php?kampanya_id=<?= e(urlencode($id)) ?>">+ Yeni</a>
     </div>
 
-    <?php if (!$npcler): ?>
+    <?php if ($tumNpcler): ?>
+        <form method="get" action="kampanya.php#npcler" class="kucuk-filtre" data-hatirla="kd_npc_filtre">
+            <input type="hidden" name="id" value="<?= e($id) ?>">
+            <label class="alan">
+                <span>Tür</span>
+                <select name="tur" data-otomatik-gonder>
+                    <option value="">Tümü</option>
+                    <?php foreach (NPC_TURLERI as $tur): ?>
+                        <option value="<?= e($tur) ?>" <?= $turFiltresi === $tur ? 'selected' : '' ?>><?= e($tur) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="alan">
+                <span>Sırala</span>
+                <select name="npc_sirala" data-otomatik-gonder>
+                    <?php foreach (NPC_SIRALAMALARI as $anahtar => $etiket): ?>
+                        <option value="<?= e($anahtar) ?>" <?= $npcSiralama === $anahtar ? 'selected' : '' ?>><?= e($etiket) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <noscript><button type="submit" class="dugme dugme-kucuk">Uygula</button></noscript>
+        </form>
+    <?php endif; ?>
+
+    <?php if (!$tumNpcler): ?>
         <p class="bos-durum">Henüz kayıt eklenmedi.</p>
+    <?php elseif (!$npcler): ?>
+        <p class="bos-durum">Uygun kayıt bulunamadı. Başka bir tür seçin.</p>
     <?php else: ?>
         <div class="npc-listesi">
             <?php foreach ($npcler as $npc): ?>
