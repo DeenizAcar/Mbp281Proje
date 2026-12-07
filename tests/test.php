@@ -141,15 +141,27 @@ function girisYap(string $kullanici = 'dm', string $parola = 'ejderha123'): arra
     return istek('POST', 'index.php', ['csrf' => csrfAl('index.php'), 'kullanici_adi' => $kullanici, 'parola' => $parola]);
 }
 
+function idIleBulTest(array $liste, string $id): ?array
+{
+    foreach ($liste as $kayit) {
+        if ($kayit["id"] === $id) {
+            return $kayit;
+        }
+    }
+    return null;
+}
+
 function veriOku(string $dosyaAdi): array
 {
     global $calismaKlasoru;
-    return json_decode(file_get_contents($calismaKlasoru . '/' . $dosyaAdi), true);
+    $yol = $calismaKlasoru . '/' . $dosyaAdi;
+    return file_exists($yol) ? json_decode(file_get_contents($yol), true) : [];
 }
 
 // ===================================================================
 veriyiHazirla();
 sunucuyuBaslat();
+register_shutdown_function('sunucuyuDurdur');
 
 // ---------- 1. Oturum ve giriş ----------
 bolum('1. Oturum ve giriş');
@@ -190,6 +202,85 @@ $c = istek('POST', 'cikis.php', ['csrf' => csrfAl('kampanyalar.php')]);
 kontrol($c['kod'] === 302 && $c['konum'] === 'index.php', 'Çıkış yapıldı');
 $c = istek('GET', 'kampanyalar.php');
 kontrol($c['kod'] === 302 && $c['konum'] === 'index.php', 'Çıkıştan sonra korunan sayfa tekrar kapalı');
+
+// ---------- 2. Kampanya CRUD ----------
+bolum('2. Kampanya ekleme / listeleme / güncelleme / silme');
+
+// Sayfa adresinden id'yi alır: "kampanya.php?id=abc" -> "abc"
+function adrestenId(string $adres): string
+{
+    parse_str((string) parse_url($adres, PHP_URL_QUERY), $parametreler);
+    return $parametreler['id'] ?? '';
+}
+
+function kampanyaGonder(array $alanlar, string $id = ''): array
+{
+    $yol = 'kampanya_form.php' . ($id !== '' ? '?id=' . $id : '');
+    return istek('POST', $yol, $alanlar + ['csrf' => csrfAl($yol)]);
+}
+
+$ornekKampanya = [
+    'ad' => 'Test Kampanyası', 'dunya' => 'Eberron', 'sistem' => 'D&D 5e',
+    'durum' => 'Aktif', 'oyuncu_sayisi' => '5', 'ozet' => 'Deneme özeti', 'etiketler' => 'a, b, a',
+];
+
+girisYap();
+$oncekiSayi = count(veriOku('kampanyalar.json'));
+
+$c = kampanyaGonder($ornekKampanya);
+$id1 = adrestenId($c['konum']);
+kontrol($c['kod'] === 302 && strpos($c['konum'], 'kampanya.php?id=') === 0, 'Geçerli kampanya eklendi, detay sayfasına yönlendirildi (PRG)');
+$kayit = idIleBulTest(veriOku('kampanyalar.json'), $id1);
+kontrol($kayit !== null && $kayit['oyuncu_sayisi'] === 5 && $kayit['etiketler'] === ['a', 'b'], 'JSON\'a doğru yazıldı (oyuncu sayısı int, tekrar eden etiket atıldı)');
+kontrol(strpos(istek('GET', 'kampanya.php?id=' . $id1)['govde'], 'kampanyası deftere eklendi') !== false, 'Başarı mesajı gösterildi');
+
+$c = kampanyaGonder($ornekKampanya);
+$id2 = adrestenId($c['konum']);
+$liste = veriOku('kampanyalar.json');
+kontrol(count($liste) === $oncekiSayi + 2 && $id1 !== $id2, 'Aynı adlı ikinci kampanya ayrı id ile eklendi');
+
+$c = istek('GET', 'kampanyalar.php');
+kontrol(substr_count($c['govde'], '>Test Kampanyası</a>') === 2, 'Listede iki kayıt da görünüyor');
+
+$c = kampanyaGonder(['ad' => 'Test Kampanyası (düzenlendi)', 'oyuncu_sayisi' => '3'] + $ornekKampanya, $id1);
+$liste = veriOku('kampanyalar.json');
+$k1 = idIleBulTest($liste, $id1);
+$k2 = idIleBulTest($liste, $id2);
+kontrol($c['konum'] === 'kampanya.php?id=' . $id1, 'Güncelleme sonrası aynı kaydın sayfasına dönüldü');
+kontrol(count($liste) === $oncekiSayi + 2, 'Güncellemede kopya kayıt oluşmadı');
+kontrol($k1['ad'] === 'Test Kampanyası (düzenlendi)' && $k1['oyuncu_sayisi'] === 3, 'Doğru kayıt (id ile) güncellendi');
+kontrol($k2['ad'] === 'Test Kampanyası' && $k2['oyuncu_sayisi'] === 5, 'Aynı adlı diğer kayıt değişmedi');
+kontrol($k1['olusturma_tarihi'] === idIleBulTest(veriOku('kampanyalar.json'), $id1)['olusturma_tarihi'] && isset($k1['olusturma_tarihi']), 'Oluşturma tarihi korundu');
+
+$c = istek('GET', 'kampanya_sil.php?id=' . $id2);
+kontrol(strpos($c['govde'], 'Kampanya silinsin mi?') !== false && count(veriOku('kampanyalar.json')) === $oncekiSayi + 2, 'Silme bağlantısı (GET) yalnızca onay sayfası gösteriyor, silmiyor');
+
+$c = istek('POST', 'kampanya_sil.php?id=' . $id2, ['csrf' => 'sahte']);
+kontrol(count(veriOku('kampanyalar.json')) === $oncekiSayi + 2, 'CSRF anahtarı olmadan silme reddedildi');
+
+$c = istek('POST', 'kampanya_sil.php?id=' . $id2, ['csrf' => csrfAl('kampanyalar.php')]);
+$liste = veriOku('kampanyalar.json');
+kontrol($c['konum'] === 'kampanyalar.php' && idIleBulTest($liste, $id2) === null, 'Onaylı POST ile kayıt silindi');
+kontrol(count($liste) === $oncekiSayi + 1 && idIleBulTest($liste, $id1) !== null, 'Silmede diğer kayıtlar korundu');
+
+// Olmayan / hatalı id
+$once = veriOku('kampanyalar.json');
+$c = istek('GET', 'kampanya_form.php?id=ffffffffffffffff');
+kontrol($c['kod'] === 302 && $c['konum'] === 'kampanyalar.php', 'Olmayan id ile düzenleme -> listeye dönüldü');
+kontrol(strpos(istek('GET', 'kampanyalar.php')['govde'], 'bulunamadı') !== false, 'Olmayan id için anlaşılır hata mesajı gösterildi');
+kampanyaGonder($ornekKampanya, 'ffffffffffffffff');
+istek('POST', 'kampanya_sil.php?id=ffffffffffffffff', ['csrf' => csrfAl('kampanyalar.php')]);
+istek('GET', 'kampanya.php?id=../../etc/passwd');
+kontrol(veriOku('kampanyalar.json') === $once, 'Olmayan/hatalı id ile güncelleme ve silme veriyi değiştirmedi');
+
+// Giriş yapmadan veri değiştirme
+$csrf = csrfAl('kampanyalar.php');
+istek('POST', 'cikis.php', ['csrf' => $csrf]);
+$c = istek('POST', 'kampanya_sil.php?id=' . $id1, ['csrf' => $csrf]);
+kontrol($c['konum'] === 'index.php' && idIleBulTest(veriOku('kampanyalar.json'), $id1) !== null, 'Giriş yapmadan silme işlemi reddedildi');
+$c = istek('POST', 'kampanya_form.php', $ornekKampanya + ['csrf' => $csrf]);
+kontrol($c['konum'] === 'index.php' && count(veriOku('kampanyalar.json')) === count($once), 'Giriş yapmadan ekleme işlemi reddedildi');
+girisYap();
 
 // ===================================================================
 sunucuyuDurdur();

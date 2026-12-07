@@ -107,3 +107,50 @@ function hataSayfasiGoster(Throwable $hata): void
     <?php
     require __DIR__ . '/alt.php';
 }
+
+// ---------------------------------------------------------------------
+// Sayfa yardımcıları
+// ---------------------------------------------------------------------
+
+// URL'den gelen id ile kaydı bulur. id hatalıysa veya kayıt yoksa HİÇBİR veriyi
+// değiştirmeden anlaşılır bir mesajla $geriAdres'e yönlendirir.
+function kayitBulVeyaDon(string $dosya, string $id, string $kayitAdi, string $geriAdres): array
+{
+    $kayit = gecerliIdMi($id) ? idIleBul(okuJson($dosya), $id) : null;
+    if ($kayit === null) {
+        mesajEkle('hata', "İstenen $kayitAdi bulunamadı (silinmiş olabilir ya da bağlantı hatalı). Hiçbir veri değiştirilmedi.");
+        yonlendir($geriAdres);
+    }
+    return $kayit;
+}
+
+// "Tamamlandı" -> "rozet-tamamlandi"  (CSS sınıf adında Türkçe harf olmasın)
+function rozetSinifi(string $deger): string
+{
+    return 'rozet-' . strtr(kucukHarf($deger), ['ı' => 'i', 'ş' => 's', 'ç' => 'c', 'ğ' => 'g', 'ö' => 'o', 'ü' => 'u', ' ' => '-']);
+}
+
+// Hatalı alanın etiketine eklenecek CSS sınıfı (kırmızı çerçeve)
+function hataSinifi(array $hatalar, string $alan): string
+{
+    return isset($hatalar[$alan]) ? ' alan-hatali' : '';
+}
+
+// Hatalı alanın altına yazılacak mesaj
+function alanHatasi(array $hatalar, string $alan): string
+{
+    return isset($hatalar[$alan]) ? '<small class="alan-hata">' . e($hatalar[$alan]) . '</small>' : '';
+}
+
+// Formun üstünde gösterilen hata özeti: hangi alanların düzeltilmesi gerektiğini listeler.
+function hataOzeti(array $hatalar): string
+{
+    if (!$hatalar) {
+        return '';
+    }
+    $html = '<div class="mesaj mesaj-hata" role="alert">Kayıt yapılmadı, lütfen şu alanları düzeltin:<ul>';
+    foreach ($hatalar as $hata) {
+        $html .= '<li>' . e($hata) . '</li>';
+    }
+    return $html . '</ul></div>';
+}

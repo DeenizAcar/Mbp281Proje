@@ -76,3 +76,137 @@ function yazJson(string $dosya, array $liste): void
         fclose($kilit);
     }
 }
+
+// ---------------------------------------------------------------------
+// Kimlik (id) işlemleri
+// ---------------------------------------------------------------------
+
+// Her yeni kayda rastgele, 16 karakterlik bir kimlik verilir (ör. "9f2c41ab07d3e655").
+// Liste sırası değil bu kimlik kullanılır: kayıt silinse/sıralansa bile id değişmez
+// ve rastgele olduğu için silinen bir kaydın id'si yeni bir kayda tekrar verilmez.
+function yeniId(): string
+{
+    return bin2hex(random_bytes(8));
+}
+
+// URL'den gelen id'nin biçimi doğru mu? (16 adet 0-9 / a-f karakteri)
+function gecerliIdMi(string $id): bool
+{
+    return preg_match('/^[a-f0-9]{16}$/', $id) === 1;
+}
+
+// Listede verilen id'ye sahip kaydı bulur; yoksa null döner.
+function idIleBul(array $liste, string $id): ?array
+{
+    foreach ($liste as $kayit) {
+        if ($kayit['id'] === $id) {
+            return $kayit;
+        }
+    }
+    return null;
+}
+
+// ---------------------------------------------------------------------
+// Genel kayıt işlemleri (üç JSON dosyası için de aynı şekilde çalışır)
+// ---------------------------------------------------------------------
+
+// Yeni kaydı listenin sonuna ekler, yeni id'yi döndürür.
+function kayitEkle(string $dosya, array $kayit): string
+{
+    $liste = okuJson($dosya);
+    $id = yeniId();
+    $liste[] = ['id' => $id] + $kayit;   // id her kaydın ilk alanı olsun
+    yazJson($dosya, $liste);
+    return $id;
+}
+
+// id'si verilen kaydın alanlarını günceller. Yeni kayıt EKLEMEZ, yerinde değiştirir.
+// Kayıt bulunamazsa dosyaya hiç dokunmadan false döner.
+function kayitGuncelle(string $dosya, string $id, array $yeniAlanlar): bool
+{
+    $liste = okuJson($dosya);
+    foreach ($liste as $sira => $kayit) {
+        if ($kayit['id'] === $id) {
+            $liste[$sira] = array_merge($kayit, $yeniAlanlar);
+            $liste[$sira]['id'] = $id;   // id asla değişmez
+            yazJson($dosya, $liste);
+            return true;
+        }
+    }
+    return false;
+}
+
+// Yalnızca id'si verilen kaydı siler; diğer kayıtlar olduğu gibi kalır.
+// Kayıt bulunamazsa dosyaya dokunmadan false döner.
+function kayitSil(string $dosya, string $id): bool
+{
+    $liste = okuJson($dosya);
+    $kalanlar = [];
+    foreach ($liste as $kayit) {
+        if ($kayit['id'] !== $id) {
+            $kalanlar[] = $kayit;
+        }
+    }
+    if (count($kalanlar) === count($liste)) {
+        return false;
+    }
+    yazJson($dosya, $kalanlar);
+    return true;
+}
+
+// Bir kampanyaya bağlı kayıtları (NPC'ler veya seans notları) döndürür.
+function kampanyayaAitKayitlar(string $dosya, string $kampanyaId): array
+{
+    $sonuc = [];
+    foreach (okuJson($dosya) as $kayit) {
+        if (($kayit['kampanya_id'] ?? '') === $kampanyaId) {
+            $sonuc[] = $kayit;
+        }
+    }
+    return $sonuc;
+}
+
+// ---------------------------------------------------------------------
+// Kampanyaya özel işlemler
+// ---------------------------------------------------------------------
+
+// $veri doğrulamadan geçmiş alanlardır; oluşturma tarihini sunucu ekler.
+function kampanyaEkle(array $veri): string
+{
+    $veri['olusturma_tarihi'] = date('Y-m-d H:i');
+    return kayitEkle(KAMPANYA_DOSYASI, $veri);
+}
+
+// Oluşturma tarihi $veri'de olmadığı için eski değeri korunur (array_merge).
+function kampanyaGuncelle(string $id, array $veri): bool
+{
+    return kayitGuncelle(KAMPANYA_DOSYASI, $id, $veri);
+}
+
+// Kampanyayı ve ona bağlı NPC'leri / seans notlarını siler.
+// Önce kampanya silinir; sonraki adımda bir sorun çıksa bile geride kalan
+// NPC/not hiçbir yerde görünmez (sahipsiz kalır) ama başka veri bozulmaz.
+function kampanyaSil(string $id): bool
+{
+    if (!kayitSil(KAMPANYA_DOSYASI, $id)) {
+        return false;
+    }
+    kampanyayaAitleriSil(NPC_DOSYASI, $id);
+    kampanyayaAitleriSil(SEANS_DOSYASI, $id);
+    return true;
+}
+
+// Bir dosyadan belirli kampanyaya ait tüm kayıtları siler (yalnızca bir şey silinecekse yazar).
+function kampanyayaAitleriSil(string $dosya, string $kampanyaId): void
+{
+    $liste = okuJson($dosya);
+    $kalanlar = [];
+    foreach ($liste as $kayit) {
+        if (($kayit['kampanya_id'] ?? '') !== $kampanyaId) {
+            $kalanlar[] = $kayit;
+        }
+    }
+    if (count($kalanlar) !== count($liste)) {
+        yazJson($dosya, $kalanlar);
+    }
+}

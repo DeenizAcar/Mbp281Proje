@@ -46,7 +46,39 @@ function onayFormlariniHazirla() {
     });
 }
 
+// ---------- 3) Kaydedilmemiş değişiklik uyarısı ----------
+// <form data-degisiklik-izle> içinde bir şey değiştirilip kaydedilmeden
+// 'Vazgeç'e basılır veya sayfa kapatılırsa kullanıcıya sorulur.
+function degisiklikIzlemeyiHazirla() {
+    document.querySelectorAll('form[data-degisiklik-izle]').forEach(function (form) {
+        var degisti = false;
+        var gonderiliyor = false;
+
+        form.addEventListener('input', function () { degisti = true; });
+        form.addEventListener('submit', function () { gonderiliyor = true; });
+
+        form.querySelectorAll('[data-vazgec]').forEach(function (baglanti) {
+            baglanti.addEventListener('click', function (olay) {
+                if (degisti && !window.confirm('Kaydetmeden çıkılsın mı? Yaptığınız değişiklikler kaybolacak.')) {
+                    olay.preventDefault();
+                } else {
+                    degisti = false; // onaylandı, sayfa kapanırken tekrar sorma
+                }
+            });
+        });
+
+        // Sekme kapatma / geri tuşu / başka sayfaya gitme: tarayıcı kendi onay kutusunu gösterir
+        window.addEventListener('beforeunload', function (olay) {
+            if (degisti && !gonderiliyor) {
+                olay.preventDefault();
+                olay.returnValue = '';
+            }
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     temaDugmesiniHazirla();
     onayFormlariniHazirla();
+    degisiklikIzlemeyiHazirla();
 });
