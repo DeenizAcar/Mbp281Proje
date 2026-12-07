@@ -1,0 +1,66 @@
+[
+    {
+        "id": "5a1e9c3d7b2f4860",
+        "kampanya_id": "c1a0e5f2b7d94a31",
+        "ad": "Rahibe Ilsevel",
+        "tur": "NPC",
+        "aciklama": "Soğukçan tapınağının son rahibesi. Lanetin kaynağını biliyor ama anlatırsa kendi anılarını kaybedeceğinden korkuyor.",
+        "onem": 5
+    },
+    {
+        "id": "e3b7d1f5a9c20486",
+        "kampanya_id": "c1a0e5f2b7d94a31",
+        "ad": "Kül Kral Vardrun",
+        "tur": "Canavar",
+        "aciklama": "Tacın ilk sahibi; artık külden bir gölge. Her taç parçası ona biraz daha beden kazandırıyor.",
+        "onem": 5
+    },
+    {
+        "id": "2c6a0e4b8d1f3957",
+        "kampanya_id": "c1a0e5f2b7d94a31",
+        "ad": "Tora Demirkol",
+        "tur": "Oyuncu",
+        "aciklama": "Cüce savaşçı (oyuncu karakteri). Ailesinin kaybolan madenini arıyor.",
+        "onem": 3
+    },
+    {
+        "id": "8f4c2a6e0b9d1735",
+        "kampanya_id": "c1a0e5f2b7d94a31",
+        "ad": "Çan Kulesi Bekçisi",
+        "tur": "NPC",
+        "aciklama": "Adını hatırlamayan yaşlı bir adam. Her gece yarısı çanı on üç kez çalıyor.",
+        "onem": 2
+    },
+    {
+        "id": "b9d3f7a1c5e20864",
+        "kampanya_id": "7b3d9e1c4f8a2065",
+        "ad": "Liman Ağası Sorvel",
+        "tur": "NPC",
+        "aciklama": "Gümrük ihalesini düzenleyen memur. Rüşvet almaz, ama koleksiyonu için nadir haritalara dayanamaz.",
+        "onem": 4
+    },
+    {
+        "id": "0d6b2f8a4c1e9573",
+        "kampanya_id": "7b3d9e1c4f8a2065",
+        "ad": "Maske Kaptan",
+        "tur": "NPC",
+        "aciklama": "Yüzünü kimse görmedi. Üç loncanın da gizli alacaklısı.",
+        "onem": 3
+    },
+    {
+        "id": "a7c1e5b9d3f20648",
+        "kampanya_id": "9d2c7a5e3b1f8046",
+        "ad": "Kyraxa",
+        "tur": "Canavar",
+        "aciklama": "Yaşlı altın ejderha. Faiz hesabını her seferinde baştan yapıyor ve her seferinde farklı sonuç buluyor.",
+        "onem": 5
+    },
+    {
+        "id": "6e0a4c8b2d7f1395",
+        "kampanya_id": "9d2c7a5e3b1f8046",
+        "ad": "Tefeci Bodo Çıngırak",
+        "tur": "NPC",
+        "aciklama": "Kasabanın buçukluk tefecisi. Borcun yarısını devralmayı teklif ediyor; karşılığında ejderhanın hazinesinden bir şey istiyor.",
+        "onem": 3
+    }
+]

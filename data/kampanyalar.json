@@ -1,0 +1,46 @@
+[
+    {
+        "id": "c1a0e5f2b7d94a31",
+        "ad": "Kül Tacının Laneti",
+        "dunya": "Forgotten Realms",
+        "sistem": "D&D 5e",
+        "durum": "Aktif",
+        "oyuncu_sayisi": 5,
+        "ozet": "Kuzeydeki Soğukçan vadisinde yüz yıldır sönmeyen bir kül yağmuru var. Kahramanlar, laneti başlatan taç parçalarının peşine düşerken vadinin tek tapınağının son rahibesiyle tanışır. Ama her parça, taşıyanın anılarından birini yakıp kül eder.",
+        "etiketler": ["korku", "lanet", "kuzey"],
+        "olusturma_tarihi": "2026-09-14 19:30"
+    },
+    {
+        "id": "7b3d9e1c4f8a2065",
+        "ad": "Sisli Liman Entrikaları",
+        "dunya": "Eberron",
+        "sistem": "D&D 5e",
+        "durum": "Hazırlıkta",
+        "oyuncu_sayisi": 4,
+        "ozet": "Liman kentinin üç loncası, gelecek ayki gümrük ihalesi için birbirini sabote ediyor. Oyuncular, hepsinin borçlu olduğu gizemli bir kaptan adına \"tarafsız\" arabulucu olarak işe alınır.",
+        "etiketler": ["siyaset", "soygun", "şehir"],
+        "olusturma_tarihi": "2026-11-02 21:10"
+    },
+    {
+        "id": "4e8f2a6c0d1b9375",
+        "ad": "Yedi Fener Yolu",
+        "dunya": "Ev yapımı: Tuzdeniz",
+        "sistem": "Pathfinder 2e",
+        "durum": "Tamamlandı",
+        "oyuncu_sayisi": 3,
+        "ozet": "Tuzdeniz takımadalarında sönen yedi deniz fenerini yeniden yakmak için çıkılan bir yolculuk. Kampanya, yedinci fenerin bekçisinin aslında ilk fenerin kurucusu olduğunun ortaya çıkmasıyla bitti.",
+        "etiketler": ["deniz", "keşif"],
+        "olusturma_tarihi": "2026-03-22 15:00"
+    },
+    {
+        "id": "9d2c7a5e3b1f8046",
+        "ad": "Ejderhanın Borcu",
+        "dunya": "Forgotten Realms",
+        "sistem": "D&D 5e",
+        "durum": "Aktif",
+        "oyuncu_sayisi": 6,
+        "ozet": "Yaşlı bir altın ejderha, üç yüz yıl önce bir kasabaya verdiği borcu faiziyle geri istiyor. Kasaba meclisi parayı bulamayınca kahramanları pazarlık için ejderhanın inine gönderir.",
+        "etiketler": ["ejderha", "ticaret", "mizah"],
+        "olusturma_tarihi": "2026-10-05 18:45"
+    }
+]

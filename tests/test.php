@@ -348,6 +348,84 @@ $c = istek('GET', 'kampanya.php?id=' . $id1);
 kontrol($c['kod'] === 200 && strpos($c['govde'], 'Test Kampanyası (düzenlendi)') !== false, 'Sunucu yeniden başlatılınca veri kalıcı');
 kontrol(glob($calismaKlasoru . '/*.tmp') === [], 'Geride geçici (.tmp) dosya kalmadı');
 
+// ---------- 4. NPC ve seans notları ----------
+bolum('4. NPC / karakter ve seans notları');
+
+$kId = 'c1a0e5f2b7d94a31';   // örnek veri: "Kül Tacının Laneti"
+$npcOnce = veriOku('npc_ve_karakterler.json');
+
+function npcGonder(array $alanlar, string $sorgu): array
+{
+    $yol = 'npc_form.php?' . $sorgu;
+    return istek('POST', $yol, $alanlar + ['csrf' => csrfAl($yol)]);
+}
+
+$ornekNpc = ['ad' => 'Test Büyücüsü', 'tur' => 'NPC', 'aciklama' => 'Deneme', 'onem' => '4'];
+
+$c = npcGonder($ornekNpc, 'kampanya_id=' . $kId);
+$npcListe = veriOku('npc_ve_karakterler.json');
+$yeniNpc = end($npcListe);
+kontrol($c['konum'] === 'kampanya.php?id=' . $kId . '#npcler' && count($npcListe) === count($npcOnce) + 1, 'NPC eklendi, kampanya sayfasına dönüldü');
+kontrol($yeniNpc['kampanya_id'] === $kId && $yeniNpc['onem'] === 4, 'NPC doğru kampanyaya bağlandı, önem int');
+kontrol(strpos(istek('GET', 'kampanya.php?id=' . $kId)['govde'], 'Test Büyücüsü') !== false, 'NPC kampanya sayfasında listelendi');
+
+$c = npcGonder(['onem' => '6'] + $ornekNpc, 'kampanya_id=' . $kId);
+kontrol(strpos($c['govde'], 'Önem 1 ile 5 arasında bir tam sayı olmalı') !== false, 'Önem 6 reddedildi');
+$c = npcGonder(['onem' => '0'] + $ornekNpc, 'kampanya_id=' . $kId);
+kontrol(strpos($c['govde'], 'Önem 1 ile 5 arasında') !== false, 'Önem 0 reddedildi');
+$c = npcGonder(['tur' => 'Ejderha'] + $ornekNpc, 'kampanya_id=' . $kId);
+kontrol(strpos($c['govde'], 'Tür için listeden geçerli bir değer seçin: NPC, Oyuncu, Canavar') !== false, 'İzin verilmeyen tür reddedildi');
+$c = npcGonder($ornekNpc, 'kampanya_id=ffffffffffffffff');
+kontrol($c['konum'] === 'kampanyalar.php', 'Olmayan kampanyaya NPC eklenemedi');
+kontrol(count(veriOku('npc_ve_karakterler.json')) === count($npcOnce) + 1, 'Hatalı NPC formları JSON\'a yazılmadı');
+
+// Güncelleme: kampanya_id formdan değiştirilemez
+$c = npcGonder(['ad' => 'Test Büyücüsü II', 'kampanya_id' => '9d2c7a5e3b1f8046'] + $ornekNpc, 'id=' . $yeniNpc['id']);
+$npcListe = veriOku('npc_ve_karakterler.json');
+$guncel = idIleBulTest($npcListe, $yeniNpc['id']);
+kontrol($guncel['ad'] === 'Test Büyücüsü II' && $guncel['kampanya_id'] === $kId && count($npcListe) === count($npcOnce) + 1, 'NPC güncellendi, kopya oluşmadı, kampanyası değişmedi');
+
+$c = istek('POST', 'npc_sil.php?id=' . $yeniNpc['id'], ['csrf' => csrfAl('kampanyalar.php')]);
+kontrol(veriOku('npc_ve_karakterler.json') === $npcOnce, 'NPC silindi, diğer NPC\'ler aynen korundu');
+
+// Seans notları
+$seansOnce = veriOku('seans_notlari.json');
+function seansGonder(array $alanlar, string $sorgu): array
+{
+    $yol = 'seans_form.php?' . $sorgu;
+    return istek('POST', $yol, $alanlar + ['csrf' => csrfAl($yol)]);
+}
+$c = seansGonder(['tarih' => '2026-02-30', 'baslik' => 'X', 'not' => ''], 'kampanya_id=' . $kId);
+kontrol(strpos($c['govde'], 'Seans tarihi geçerli bir tarih olmalı') !== false
+    && strpos($c['govde'], 'Başlık en az 2 karakter') !== false
+    && strpos($c['govde'], 'Not boş bırakılamaz') !== false, 'Geçersiz tarih (30 Şubat), kısa başlık, boş not reddedildi');
+$c = seansGonder(['tarih' => '2026-12-01', 'baslik' => 'Test Seansı', 'not' => "Satır 1\nSatır 2"], 'kampanya_id=' . $kId);
+$seansListe = veriOku('seans_notlari.json');
+$yeniSeans = end($seansListe);
+kontrol(count($seansListe) === count($seansOnce) + 1 && $yeniSeans['kampanya_id'] === $kId, 'Seans notu eklendi');
+seansGonder(['tarih' => '2026-12-02', 'baslik' => 'Test Seansı (düzeltildi)', 'not' => 'x'], 'id=' . $yeniSeans['id']);
+$seansListe = veriOku('seans_notlari.json');
+kontrol(count($seansListe) === count($seansOnce) + 1 && idIleBulTest($seansListe, $yeniSeans['id'])['tarih'] === '2026-12-02', 'Seans notu güncellendi, kopya oluşmadı');
+istek('POST', 'seans_sil.php?id=' . $yeniSeans['id'], ['csrf' => csrfAl('kampanyalar.php')]);
+kontrol(veriOku('seans_notlari.json') === $seansOnce, 'Seans notu silindi, diğerleri korundu');
+
+// Kampanya silinince bağlı kayıtlar da silinmeli, başka kampanyanınkiler kalmalı
+$silinecek = '9d2c7a5e3b1f8046';   // örnek veri: "Ejderhanın Borcu" (2 NPC, 2 not)
+$c = istek('GET', 'kampanya_sil.php?id=' . $silinecek);
+kontrol(strpos($c['govde'], '2 NPC / karakter') !== false && strpos($c['govde'], '2 seans notu') !== false, 'Kampanya silme onayında bağlı kayıt sayıları yazıyor');
+istek('POST', 'kampanya_sil.php?id=' . $silinecek, ['csrf' => csrfAl('kampanyalar.php')]);
+$kalanNpc = veriOku('npc_ve_karakterler.json');
+kontrol(count(array_filter($kalanNpc, function ($n) use ($silinecek) { return $n['kampanya_id'] === $silinecek; })) === 0
+    && count($kalanNpc) === count($npcOnce) - 2, 'Kampanyanın NPC\'leri silindi, diğer kampanyalarınkiler korundu');
+kontrol(count(veriOku('seans_notlari.json')) === count($seansOnce) - 2, 'Kampanyanın seans notları silindi, diğerleri korundu');
+
+// Giriş yapmadan NPC silme
+$csrf = csrfAl('kampanyalar.php');
+istek('POST', 'cikis.php', ['csrf' => $csrf]);
+istek('POST', 'npc_sil.php?id=5a1e9c3d7b2f4860', ['csrf' => $csrf]);
+kontrol(idIleBulTest(veriOku('npc_ve_karakterler.json'), '5a1e9c3d7b2f4860') !== null, 'Giriş yapmadan NPC silinemedi');
+girisYap();
+
 // ---------- Son kontrol ----------
 bolum('Sunucu günlüğü');
 $gunluk = (string) @file_get_contents($calismaKlasoru . '/sunucu.log');

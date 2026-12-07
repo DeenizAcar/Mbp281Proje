@@ -155,3 +155,12 @@ function hataOzeti(array $hatalar): string
     }
     return $html . '</ul></div>';
 }
+
+// Önem derecesini yıldızla gösterir: 3 -> ★★★☆☆
+function onemYildizlari(int $onem): string
+{
+    $onem = max(0, min(5, $onem));   // dosya elle bozulsa bile 0-5 arasında kalsın
+    return '<span class="onem" title="Önem: ' . $onem . '/5">'
+        . str_repeat('★', $onem)
+        . '<span class="bos">' . str_repeat('★', 5 - $onem) . '</span></span>';
+}

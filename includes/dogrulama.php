@@ -118,3 +118,44 @@ function kampanyaDogrula(array $girdi): array
     $veri['oyuncu_sayisi'] = (int) $veri['oyuncu_sayisi'];
     return [$veri, $hatalar];
 }
+
+// ---------- NPC / karakter ----------
+
+function npcDogrula(array $girdi): array
+{
+    $veri = [
+        'ad'       => alanDegeri($girdi, 'ad'),
+        'tur'      => alanDegeri($girdi, 'tur'),
+        'aciklama' => alanDegeri($girdi, 'aciklama'),
+        'onem'     => alanDegeri($girdi, 'onem'),
+    ];
+
+    $hatalar = array_filter([
+        'ad'       => uzunlukHatasi('Ad', $veri['ad'], 2, 60),
+        'tur'      => secenekHatasi('Tür', $veri['tur'], NPC_TURLERI),
+        'aciklama' => uzunlukHatasi('Açıklama', $veri['aciklama'], 0, 1000),
+        'onem'     => tamSayiHatasi('Önem', $veri['onem'], 1, 5),
+    ]);
+
+    $veri['onem'] = (int) $veri['onem'];
+    return [$veri, $hatalar];
+}
+
+// ---------- Seans notu ----------
+
+function seansDogrula(array $girdi): array
+{
+    $veri = [
+        'tarih'  => alanDegeri($girdi, 'tarih'),
+        'baslik' => alanDegeri($girdi, 'baslik'),
+        'not'    => alanDegeri($girdi, 'not'),
+    ];
+
+    $hatalar = array_filter([
+        'tarih'  => tarihHatasi('Seans tarihi', $veri['tarih']),
+        'baslik' => uzunlukHatasi('Başlık', $veri['baslik'], 2, 100),
+        'not'    => uzunlukHatasi('Not', $veri['not'], 1, 5000),
+    ]);
+
+    return [$veri, $hatalar];
+}

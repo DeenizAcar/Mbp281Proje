@@ -210,3 +210,40 @@ function kampanyayaAitleriSil(string $dosya, string $kampanyaId): void
         yazJson($dosya, $kalanlar);
     }
 }
+
+// ---------------------------------------------------------------------
+// NPC / karakter ve seans notu işlemleri
+// Her kayıt kampanya_id alanıyla bir kampanyaya bağlanır.
+// Güncellemede $veri içinde kampanya_id yoktur; bu yüzden kayıt başka
+// bir kampanyaya taşınamaz, eski kampanya_id korunur.
+// ---------------------------------------------------------------------
+
+function npcEkle(string $kampanyaId, array $veri): string
+{
+    return kayitEkle(NPC_DOSYASI, ['kampanya_id' => $kampanyaId] + $veri);
+}
+
+function npcGuncelle(string $id, array $veri): bool
+{
+    return kayitGuncelle(NPC_DOSYASI, $id, $veri);
+}
+
+function npcSil(string $id): bool
+{
+    return kayitSil(NPC_DOSYASI, $id);
+}
+
+function seansEkle(string $kampanyaId, array $veri): string
+{
+    return kayitEkle(SEANS_DOSYASI, ['kampanya_id' => $kampanyaId] + $veri);
+}
+
+function seansGuncelle(string $id, array $veri): bool
+{
+    return kayitGuncelle(SEANS_DOSYASI, $id, $veri);
+}
+
+function seansSil(string $id): bool
+{
+    return kayitSil(SEANS_DOSYASI, $id);
+}

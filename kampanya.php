@@ -9,6 +9,21 @@ girisGerekli();
 $id = alanDegeri($_GET, 'id');
 $kampanya = kayitBulVeyaDon(KAMPANYA_DOSYASI, $id, 'kampanya', 'kampanyalar.php');
 
+// Bu kampanyaya bağlı NPC'ler: önemi yüksek olan üstte, eşitse ada göre
+$npcler = kampanyayaAitKayitlar(NPC_DOSYASI, $id);
+usort($npcler, function ($a, $b) {
+    if ($a['onem'] !== $b['onem']) {
+        return $b['onem'] <=> $a['onem'];
+    }
+    return strcmp(siralamaAnahtari($a['ad']), siralamaAnahtari($b['ad']));
+});
+
+// Seans notları: en yeni seans üstte (YYYY-AA-GG metin olarak doğru sıralanır)
+$seanslar = kampanyayaAitKayitlar(SEANS_DOSYASI, $id);
+usort($seanslar, function ($a, $b) {
+    return strcmp($b['tarih'], $a['tarih']);
+});
+
 $sayfaBasligi = $kampanya['ad'];
 require __DIR__ . '/includes/ust.php';
 ?>
@@ -42,4 +57,59 @@ require __DIR__ . '/includes/ust.php';
         <a class="dugme dugme-tehlike" href="kampanya_sil.php?id=<?= e(urlencode($id)) ?>">Sil</a>
     </div>
 </article>
+
+<!-- ============ NPC ve karakterler ============ -->
+<section class="panel" id="npcler">
+    <div class="bolum-baslik">
+        <h2>NPC ve Karakterler <span class="sayi">(<?= count($npcler) ?>)</span></h2>
+        <a class="dugme dugme-ana dugme-kucuk" href="npc_form.php?kampanya_id=<?= e(urlencode($id)) ?>">+ Yeni</a>
+    </div>
+
+    <?php if (!$npcler): ?>
+        <p class="bos-durum">Henüz kayıt eklenmedi.</p>
+    <?php else: ?>
+        <div class="npc-listesi">
+            <?php foreach ($npcler as $npc): ?>
+                <article class="npc-karti">
+                    <div class="npc-ust">
+                        <span class="rozet <?= e(rozetSinifi($npc['tur'])) ?>"><?= e($npc['tur']) ?></span>
+                        <?= onemYildizlari((int) $npc['onem']) ?>
+                    </div>
+                    <h3><?= e($npc['ad']) ?></h3>
+                    <p><?= $npc['aciklama'] !== '' ? e($npc['aciklama']) : '<em class="soluk">Açıklama yok.</em>' ?></p>
+                    <div class="dugme-grubu">
+                        <a class="dugme dugme-kucuk" href="npc_form.php?id=<?= e(urlencode($npc['id'])) ?>">Düzenle</a>
+                        <a class="dugme dugme-kucuk dugme-tehlike" href="npc_sil.php?id=<?= e(urlencode($npc['id'])) ?>">Sil</a>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</section>
+
+<!-- ============ Seans notları ============ -->
+<section class="panel" id="seanslar">
+    <div class="bolum-baslik">
+        <h2>Seans Notları <span class="sayi">(<?= count($seanslar) ?>)</span></h2>
+        <a class="dugme dugme-ana dugme-kucuk" href="seans_form.php?kampanya_id=<?= e(urlencode($id)) ?>">+ Yeni Not</a>
+    </div>
+
+    <?php if (!$seanslar): ?>
+        <p class="bos-durum">Henüz kayıt eklenmedi.</p>
+    <?php else: ?>
+        <ol class="seans-listesi">
+            <?php foreach ($seanslar as $seans): ?>
+                <li class="seans-notu">
+                    <h3><?= e($seans['baslik']) ?></h3>
+                    <span class="tarih"><?= e(tarihGoster($seans['tarih'])) ?></span>
+                    <p class="not-metni"><?= e($seans['not']) ?></p>
+                    <div class="dugme-grubu">
+                        <a class="dugme dugme-kucuk" href="seans_form.php?id=<?= e(urlencode($seans['id'])) ?>">Düzenle</a>
+                        <a class="dugme dugme-kucuk dugme-tehlike" href="seans_sil.php?id=<?= e(urlencode($seans['id'])) ?>">Sil</a>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    <?php endif; ?>
+</section>
 <?php require __DIR__ . '/includes/alt.php'; ?>
