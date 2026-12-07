@@ -23,11 +23,11 @@ $form = [
 if ($duzenleme) {
     // id yoksa veya hatalıysa hiçbir şey değiştirmeden listeye dön
     $kampanya = kayitBulVeyaDon(KAMPANYA_DOSYASI, $id, 'kampanya', 'kampanyalar.php');
-    // Formu kayıttaki değerlerle doldur (etiket dizisi -> "a, b, c")
-    foreach ($form as $alan => $varsayilan) {
-        $form[$alan] = (string) ($kampanya[$alan] ?? '');
+    // Formu kayıttaki değerlerle doldur. Etiketler dizi olduğu için ayrıca "a, b, c" metnine çevrilir.
+    foreach (['ad', 'dunya', 'sistem', 'durum', 'oyuncu_sayisi', 'ozet'] as $alan) {
+        $form[$alan] = (string) $kampanya[$alan];
     }
-    $form['etiketler'] = implode(', ', $kampanya['etiketler'] ?? []);
+    $form['etiketler'] = implode(', ', $kampanya['etiketler']);
 }
 
 $hatalar = [];

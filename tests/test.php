@@ -282,6 +282,77 @@ $c = istek('POST', 'kampanya_form.php', $ornekKampanya + ['csrf' => $csrf]);
 kontrol($c['konum'] === 'index.php' && count(veriOku('kampanyalar.json')) === count($once), 'Giriş yapmadan ekleme işlemi reddedildi');
 girisYap();
 
+// ---------- 3. Doğrulama ve mesajlar ----------
+bolum('3. Doğrulama, hata mesajları, bozuk JSON, kalıcılık');
+
+$once = veriOku('kampanyalar.json');
+
+$c = kampanyaGonder(['ad' => '', 'dunya' => '', 'sistem' => '', 'oyuncu_sayisi' => ''] + $ornekKampanya);
+kontrol($c['kod'] === 200 && strpos($c['govde'], 'Kampanya adı boş bırakılamaz') !== false
+    && strpos($c['govde'], 'Dünya boş bırakılamaz') !== false
+    && strpos($c['govde'], 'Oyuncu sayısı boş bırakılamaz') !== false, 'Boş alanlar -> her alan için ayrı mesaj');
+
+$c = kampanyaGonder(['ad' => '   '] + $ornekKampanya);
+kontrol(strpos($c['govde'], 'Kampanya adı boş bırakılamaz') !== false, 'Yalnızca boşluktan oluşan ad reddedildi');
+
+$c = kampanyaGonder(['oyuncu_sayisi' => '-3'] + $ornekKampanya);
+kontrol(strpos($c['govde'], 'Oyuncu sayısı 1 ile 12 arasında bir tam sayı olmalı') !== false, 'Negatif oyuncu sayısı reddedildi');
+
+$c = kampanyaGonder(['oyuncu_sayisi' => 'dört'] + $ornekKampanya);
+kontrol(strpos($c['govde'], 'tam sayı olmalı (girilen: &quot;dört&quot;)') !== false, 'Sayı yerine metin reddedildi (girilen değer mesajda)');
+
+$c = kampanyaGonder(['oyuncu_sayisi' => '3.5'] + $ornekKampanya);
+kontrol(strpos($c['govde'], 'tam sayı olmalı') !== false, 'Ondalıklı sayı reddedildi');
+
+$c = kampanyaGonder(['durum' => 'Silindi'] + $ornekKampanya);
+kontrol(strpos($c['govde'], 'Durum için listeden geçerli bir değer seçin') !== false, 'İzin verilmeyen durum değeri reddedildi');
+
+$c = kampanyaGonder(['ad' => str_repeat('ş', 81)] + $ornekKampanya);
+kontrol(strpos($c['govde'], 'en fazla 80 karakter olabilir (şu an 81 karakter)') !== false, 'Çok uzun ad reddedildi (Türkçe harfler doğru sayıldı)');
+
+$c = kampanyaGonder(['ad' => ['dizi', 'gönderildi']] + $ornekKampanya);
+kontrol($c['kod'] === 200 && strpos($c['govde'], 'Kampanya adı boş bırakılamaz') !== false, 'Metin yerine dizi gönderilince hata vermeden reddedildi');
+
+$c = kampanyaGonder(['ad' => 'Geçersiz örnek', 'oyuncu_sayisi' => 'x'] + $ornekKampanya);
+kontrol(strpos($c['govde'], 'value="Geçersiz örnek"') !== false, 'Hatalı formda kullanıcının yazdıkları korunuyor');
+
+kontrol(veriOku('kampanyalar.json') === $once, 'Hatalı formların hiçbiri JSON\'a yazılmadı');
+
+$c = kampanyaGonder(['ad' => '<script>alert(1)</script>'] + $ornekKampanya);
+$xssId = adrestenId($c['konum']);
+$c = istek('GET', 'kampanya.php?id=' . $xssId);
+kontrol(strpos($c['govde'], '<script>alert(1)</script>') === false && strpos($c['govde'], '&lt;script&gt;') !== false, 'HTML içeren ad htmlspecialchars ile zararsız yazıldı');
+istek('POST', 'kampanya_sil.php?id=' . $xssId, ['csrf' => csrfAl('kampanyalar.php')]);
+
+// Bozuk JSON: veri ezilmemeli
+$bozukIcerik = '[{"id": "abc", "ad": "yarım kal';
+file_put_contents($calismaKlasoru . '/kampanyalar.json', $bozukIcerik);
+$c = istek('GET', 'kampanyalar.php');
+kontrol($c['kod'] === 500 && strpos($c['govde'], 'JSON bozuk') !== false, 'Bozuk JSON -> anlaşılır hata sayfası');
+kampanyaGonder($ornekKampanya);
+istek('POST', 'kampanya_sil.php?id=' . $id1, ['csrf' => csrfAl('index.php')]);
+kontrol(file_get_contents($calismaKlasoru . '/kampanyalar.json') === $bozukIcerik, 'Bozuk JSON varken ekleme/silme dosyayı ezmedi');
+file_put_contents($calismaKlasoru . '/kampanyalar.json', json_encode($once, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+
+file_put_contents($calismaKlasoru . '/kampanyalar.json', '{"id": "tek nesne"}');
+$c = istek('GET', 'kampanyalar.php');
+kontrol($c['kod'] === 500, 'Liste yerine tek nesne içeren JSON da reddedildi');
+file_put_contents($calismaKlasoru . '/kampanyalar.json', json_encode($once, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+
+// Kalıcılık: sunucuyu kapatıp açınca veri durmalı
+sunucuyuDurdur();
+sunucuyuBaslat();
+$cerez = '';
+girisYap();
+$c = istek('GET', 'kampanya.php?id=' . $id1);
+kontrol($c['kod'] === 200 && strpos($c['govde'], 'Test Kampanyası (düzenlendi)') !== false, 'Sunucu yeniden başlatılınca veri kalıcı');
+kontrol(glob($calismaKlasoru . '/*.tmp') === [], 'Geride geçici (.tmp) dosya kalmadı');
+
+// ---------- Son kontrol ----------
+bolum('Sunucu günlüğü');
+$gunluk = (string) @file_get_contents($calismaKlasoru . '/sunucu.log');
+kontrol(!preg_match('/PHP (Warning|Notice|Fatal|Deprecated|Parse)/', $gunluk), 'Testler boyunca hiçbir PHP uyarısı/hatası oluşmadı');
+
 // ===================================================================
 sunucuyuDurdur();
 echo "\nSonuç: $basarili başarılı, $basarisiz başarısız.\n";

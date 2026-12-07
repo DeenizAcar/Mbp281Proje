@@ -89,19 +89,20 @@ function hataSayfasiGoster(Throwable $hata): void
     // Kendi fırlattığımız VeriHatasi'nin mesajı kullanıcıya gösterilmek için yazıldı.
     // Diğer hataların ayrıntısı (dosya yolu vb.) kullanıcıya gösterilmez, log'a yazılır.
     if ($hata instanceof VeriHatasi) {
-        $mesaj = $hata->getMessage();
+        $hataMesaji = $hata->getMessage();
     } else {
         error_log((string) $hata);
-        $mesaj = 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.';
+        $hataMesaji = 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.';
     }
 
+    // Not: değişken adı $mesaj OLMAMALI; ust.php mesaj kutuları için $mesaj adını kullanıyor
     http_response_code(500);
     $sayfaBasligi = 'Bir sorun var';
     require __DIR__ . '/ust.php';
     ?>
     <section class="panel panel-hata">
         <h1>Mürekkep dağıldı…</h1>
-        <p><?= e($mesaj) ?></p>
+        <p><?= e($hataMesaji) ?></p>
         <p><a class="dugme" href="kampanyalar.php">Kampanyalara dön</a></p>
     </section>
     <?php
