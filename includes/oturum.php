@@ -27,6 +27,9 @@ function girisGerekli(): void
         mesajEkle('hata', 'Bu sayfayı görmek için önce giriş yapmalısınız.');
         yonlendir('index.php');
     }
+    // Korunan sayfalar tarayıcı önbelleğine alınmasın: çıkıştan sonra "geri" tuşu
+    // eski sayfayı önbellekten gösteremez, sunucuya sorar ve giriş sayfasına yönlenir.
+    header('Cache-Control: no-store, no-cache, must-revalidate');
 }
 
 // users.json içinde kullanıcı adı ve parolası eşleşen kullanıcıyı bulur.
