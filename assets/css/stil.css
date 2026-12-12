@@ -106,3 +106,4 @@ input[type=color] { padding:2px; height:42px; width:90px; }
     .iki-sutun { grid-template-columns:1fr; }
 }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+.kart[hidden] { display:none; }

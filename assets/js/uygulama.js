@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var rastgele = document.querySelector('[data-rastgele-oyun]');
     if (rastgele) {
         rastgele.addEventListener('click', function () {
-            var baglantilar = document.querySelectorAll('.kart a');
+            var baglantilar = document.querySelectorAll('.kart:not([hidden]) a');
             if (baglantilar.length) baglantilar[Math.floor(Math.random() * baglantilar.length)].click();
         });
     }

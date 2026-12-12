@@ -150,7 +150,7 @@
         Array.prototype.forEach.call(sahne.children, function (c) { c.inert = true; });
         var p = perde(mesaj || 'Oyun bitti', yaz(puan) + ' puan' + (yeniRekor ? ' · YENİ REKOR! 🎉' : ''), 'Tekrar oyna');
         p.classList.add('perde-son');
-        var not = api.ekle('p', 'soluk', kutu.dataset.csrf ? '' : 'Skor tablosuna girmek için giriş yap.', p);
+        var not = api.ekle('p', 'soluk', kutu.dataset.csrf ? '' : kutu.dataset.statik ? 'Rekorun bu tarayıcıda saklanır.' : 'Skor tablosuna girmek için giriş yap.', p);
         skorGonder().then(function (c) {
             if (c) not.textContent = c.hata || (c.rekor ? 'Skor tablosuna kaydedildi (sayfayı yenileyince görünür).' : 'En iyi skorun daha yüksek.');
         });

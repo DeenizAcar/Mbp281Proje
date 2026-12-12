@@ -115,3 +115,11 @@ XSS, skor, yorum, oyun yönetimi, bozuk dosya). Gerçek veriye dokunmaz.
 
 Bu projenin kodu, testleri ve dokümanları yapay zekâ asistanı (Claude) yardımıyla hazırlandı.
 Kodun tamamını okuyup anlamak ve sunumda açıklamak öğrencinin sorumluluğundadır. Çalışma notları: `ANLATIM.md`.
+
+## Canlı sürüm (GitHub Pages)
+
+**https://deenizacar.github.io/Mbp281Proje/**
+
+Pages PHP çalıştıramadığı için `statik/olustur.php`, `oyunlar.json`'dan statik bir sürüm üretir
+(`.github/workflows/pages.yml` her push'ta bunu yayınlar). Canlı sürümde 18 oyun, arama, filtre ve favoriler vardır;
+üyelik, ortak skor tablosu ve yorumlar yalnızca PHP sürümündedir.

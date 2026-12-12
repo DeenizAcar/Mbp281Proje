@@ -13,3 +13,6 @@ tests/calisma/
 
 # Yerel calistirma ayari
 .claude/
+
+# Statik surum ciktisi
+_site/
