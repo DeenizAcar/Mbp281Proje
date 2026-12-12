@@ -154,169 +154,107 @@ function kayitSil(string $dosya, string $id): bool
     return true;
 }
 
-// Bir kampanyaya bağlı kayıtları (NPC'ler veya seans notları) döndürür.
-function kampanyayaAitKayitlar(string $dosya, string $kampanyaId): array
-{
-    $sonuc = [];
-    foreach (okuJson($dosya) as $kayit) {
-        if (($kayit['kampanya_id'] ?? '') === $kampanyaId) {
-            $sonuc[] = $kayit;
-        }
-    }
-    return $sonuc;
-}
-
 // ---------------------------------------------------------------------
-// Kampanyaya özel işlemler
+// Oyun, yorum ve skor islemleri
 // ---------------------------------------------------------------------
 
-// $veri doğrulamadan geçmiş alanlardır; oluşturma tarihini sunucu ekler.
-function kampanyaEkle(array $veri): string
+// Bir oyuna bagli kayitlar (yorum veya skor)
+function oyunaAitKayitlar(string $dosya, string $oyunId): array
 {
-    $veri['olusturma_tarihi'] = date('Y-m-d H:i');
-    return kayitEkle(KAMPANYA_DOSYASI, $veri);
+    return array_values(array_filter(okuJson($dosya), fn($k) => ($k['oyun_id'] ?? '') === $oyunId));
 }
 
-// Oluşturma tarihi $veri'de olmadığı için eski değeri korunur (array_merge).
-function kampanyaGuncelle(string $id, array $veri): bool
+// Oyunu ve ona bagli yorum / skorlari siler
+function oyunSil(string $id): bool
 {
-    return kayitGuncelle(KAMPANYA_DOSYASI, $id, $veri);
-}
-
-// Kampanyayı ve ona bağlı NPC'leri / seans notlarını siler.
-// Önce kampanya silinir; sonraki adımda bir sorun çıksa bile geride kalan
-// NPC/not hiçbir yerde görünmez (sahipsiz kalır) ama başka veri bozulmaz.
-function kampanyaSil(string $id): bool
-{
-    if (!kayitSil(KAMPANYA_DOSYASI, $id)) {
+    if (!kayitSil(OYUN_DOSYASI, $id)) {
         return false;
     }
-    kampanyayaAitleriSil(NPC_DOSYASI, $id);
-    kampanyayaAitleriSil(SEANS_DOSYASI, $id);
+    foreach ([YORUM_DOSYASI, SKOR_DOSYASI] as $dosya) {
+        $liste = okuJson($dosya);
+        $kalanlar = array_filter($liste, fn($k) => ($k['oyun_id'] ?? '') !== $id);
+        if (count($kalanlar) !== count($liste)) {
+            yazJson($dosya, $kalanlar);
+        }
+    }
     return true;
 }
 
-// Bir dosyadan belirli kampanyaya ait tüm kayıtları siler (yalnızca bir şey silinecekse yazar).
-function kampanyayaAitleriSil(string $dosya, string $kampanyaId): void
+// Her kullanicinin her oyunda tek (en iyi) skoru tutulur.
+// Donen deger: true = yeni rekor kaydedildi.
+function skorKaydet(string $oyunId, string $kullaniciId, string $kullaniciAdi, int $puan): bool
 {
-    $liste = okuJson($dosya);
-    $kalanlar = [];
-    foreach ($liste as $kayit) {
-        if (($kayit['kampanya_id'] ?? '') !== $kampanyaId) {
-            $kalanlar[] = $kayit;
+    foreach (okuJson(SKOR_DOSYASI) as $skor) {
+        if ($skor['oyun_id'] === $oyunId && $skor['kullanici_id'] === $kullaniciId) {
+            if ($puan <= $skor['puan']) {
+                return false;
+            }
+            return kayitGuncelle(SKOR_DOSYASI, $skor['id'], ['puan' => $puan, 'tarih' => date('Y-m-d H:i')]);
         }
     }
-    if (count($kalanlar) !== count($liste)) {
-        yazJson($dosya, $kalanlar);
+    kayitEkle(SKOR_DOSYASI, [
+        'oyun_id' => $oyunId, 'kullanici_id' => $kullaniciId, 'kullanici_adi' => $kullaniciAdi,
+        'puan' => $puan, 'tarih' => date('Y-m-d H:i'),
+    ]);
+    return true;
+}
+
+function enIyiSkorlar(string $oyunId, int $adet = 10): array
+{
+    $skorlar = oyunaAitKayitlar(SKOR_DOSYASI, $oyunId);
+    usort($skorlar, fn($a, $b) => [$b['puan'], $a['tarih']] <=> [$a['puan'], $b['tarih']]);
+    return array_slice($skorlar, 0, $adet);
+}
+
+// Her oyun icin: oynayan sayisi, yorum sayisi, ortalama yildiz
+function oyunIstatistikleri(): array
+{
+    $sonuc = [];
+    $bos = ['oynayan' => 0, 'yorum' => 0, 'toplam' => 0, 'ortalama' => 0.0];
+    foreach (okuJson(SKOR_DOSYASI) as $s) {
+        $sonuc[$s['oyun_id']] ??= $bos;
+        $sonuc[$s['oyun_id']]['oynayan']++;
     }
+    foreach (okuJson(YORUM_DOSYASI) as $y) {
+        $sonuc[$y['oyun_id']] ??= $bos;
+        $sonuc[$y['oyun_id']]['yorum']++;
+        $sonuc[$y['oyun_id']]['toplam'] += $y['yildiz'];
+    }
+    foreach ($sonuc as &$i) {
+        $i['ortalama'] = $i['yorum'] ? $i['toplam'] / $i['yorum'] : 0.0;
+    }
+    return $sonuc;
 }
 
 // ---------------------------------------------------------------------
-// NPC / karakter ve seans notu işlemleri
-// Her kayıt kampanya_id alanıyla bir kampanyaya bağlanır.
-// Güncellemede $veri içinde kampanya_id yoktur; bu yüzden kayıt başka
-// bir kampanyaya taşınamaz, eski kampanya_id korunur.
+// Arama, filtre ve siralama (dosyaya yazmaz)
 // ---------------------------------------------------------------------
-
-function npcEkle(string $kampanyaId, array $veri): string
-{
-    return kayitEkle(NPC_DOSYASI, ['kampanya_id' => $kampanyaId] + $veri);
-}
-
-function npcGuncelle(string $id, array $veri): bool
-{
-    return kayitGuncelle(NPC_DOSYASI, $id, $veri);
-}
-
-function npcSil(string $id): bool
-{
-    return kayitSil(NPC_DOSYASI, $id);
-}
-
-function seansEkle(string $kampanyaId, array $veri): string
-{
-    return kayitEkle(SEANS_DOSYASI, ['kampanya_id' => $kampanyaId] + $veri);
-}
-
-function seansGuncelle(string $id, array $veri): bool
-{
-    return kayitGuncelle(SEANS_DOSYASI, $id, $veri);
-}
-
-function seansSil(string $id): bool
-{
-    return kayitSil(SEANS_DOSYASI, $id);
-}
-
-// ---------------------------------------------------------------------
-// Arama, filtre ve sıralama
-// Liste sayfaları önce JSON'dan tüm kayıtları okur, sonra bu fonksiyonlarla
-// süzer ve sıralar. Dosyaya hiçbir şey yazılmaz.
-// ---------------------------------------------------------------------
-
-// $arama: ad, dünya, sistem, özet veya etiketlerde geçen metin (büyük/küçük harf fark etmez)
-// $durum: '' ise hepsi, değilse yalnızca o durumdaki kampanyalar
-function kampanyalariFiltrele(array $kampanyalar, string $arama, string $durum): array
+function oyunlariFiltrele(array $oyunlar, string $arama, string $kategori): array
 {
     $aranan = kucukHarf($arama);
-    $sonuc = [];
-    foreach ($kampanyalar as $kampanya) {
-        if ($durum !== '' && $kampanya['durum'] !== $durum) {
-            continue;
+    return array_values(array_filter($oyunlar, function ($o) use ($aranan, $kategori) {
+        if ($kategori !== '' && $o['kategori'] !== $kategori) {
+            return false;
         }
-        $aranacakMetin = kucukHarf(implode(' ', [
-            $kampanya['ad'], $kampanya['dunya'], $kampanya['sistem'], $kampanya['ozet'], implode(' ', $kampanya['etiketler']),
-        ]));
-        if ($aranan !== '' && strpos($aranacakMetin, $aranan) === false) {
-            continue;
-        }
-        $sonuc[] = $kampanya;
-    }
-    return $sonuc;
+        $metin = kucukHarf($o['ad'] . ' ' . $o['aciklama'] . ' ' . $o['kategori']);
+        return $aranan === '' || strpos($metin, $aranan) !== false;
+    }));
 }
 
-// $siralama: KAMPANYA_SIRALAMALARI anahtarlarından biri (yeni, eski, ad, oyuncu)
-function kampanyalariSirala(array $kampanyalar, string $siralama): array
+function oyunlariSirala(array $oyunlar, string $siralama, array $istatistik): array
 {
-    usort($kampanyalar, function ($a, $b) use ($siralama) {
-        if ($siralama === 'eski') {
-            return strcmp($a['olusturma_tarihi'], $b['olusturma_tarihi']);
-        }
-        if ($siralama === 'ad') {
-            return strcmp(siralamaAnahtari($a['ad']), siralamaAnahtari($b['ad']));
-        }
-        if ($siralama === 'oyuncu') {
-            return $b['oyuncu_sayisi'] <=> $a['oyuncu_sayisi'];
-        }
-        // 'yeni' (varsayılan): en son eklenen üstte
-        return strcmp($b['olusturma_tarihi'], $a['olusturma_tarihi']);
-    });
-    return $kampanyalar;
-}
-
-// $tur: '' ise hepsi, değilse yalnızca o türdeki (NPC / Oyuncu / Canavar) kayıtlar
-function npcleriFiltrele(array $npcler, string $tur): array
-{
-    if ($tur === '') {
-        return $npcler;
+    if ($siralama === 'onerilen') {
+        return $oyunlar;   // dosyadaki sira
     }
-    $sonuc = [];
-    foreach ($npcler as $npc) {
-        if ($npc['tur'] === $tur) {
-            $sonuc[] = $npc;
-        }
-    }
-    return $sonuc;
-}
-
-// $siralama: 'onem' (yüksekten düşüğe, eşitse ada göre) veya 'ad'
-function npcleriSirala(array $npcler, string $siralama): array
-{
-    usort($npcler, function ($a, $b) use ($siralama) {
-        if ($siralama === 'onem' && $a['onem'] !== $b['onem']) {
-            return $b['onem'] <=> $a['onem'];
+    usort($oyunlar, function ($a, $b) use ($siralama, $istatistik) {
+        $alan = ['populer' => 'oynayan', 'puan' => 'ortalama'][$siralama] ?? null;
+        if ($alan !== null) {
+            $fark = ($istatistik[$b['id']][$alan] ?? 0) <=> ($istatistik[$a['id']][$alan] ?? 0);
+            if ($fark !== 0) {
+                return $fark;
+            }
         }
         return strcmp(siralamaAnahtari($a['ad']), siralamaAnahtari($b['ad']));
     });
-    return $npcler;
+    return $oyunlar;
 }

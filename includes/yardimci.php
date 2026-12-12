@@ -101,9 +101,9 @@ function hataSayfasiGoster(Throwable $hata): void
     require __DIR__ . '/ust.php';
     ?>
     <section class="panel panel-hata">
-        <h1>Mürekkep dağıldı…</h1>
+        <h1>Bir şeyler ters gitti</h1>
         <p><?= e($hataMesaji) ?></p>
-        <p><a class="dugme" href="kampanyalar.php">Kampanyalara dön</a></p>
+        <p><a class="dugme" href="index.php">Ana sayfaya dön</a></p>
     </section>
     <?php
     require __DIR__ . '/alt.php';
@@ -125,25 +125,17 @@ function kayitBulVeyaDon(string $dosya, string $id, string $kayitAdi, string $ge
     return $kayit;
 }
 
-// "Tamamlandı" -> "rozet-tamamlandi"  (CSS sınıf adında Türkçe harf olmasın)
-function rozetSinifi(string $deger): string
-{
-    return 'rozet-' . strtr(kucukHarf($deger), ['ı' => 'i', 'ş' => 's', 'ç' => 'c', 'ğ' => 'g', 'ö' => 'o', 'ü' => 'u', ' ' => '-']);
-}
-
-// Hatalı alanın etiketine eklenecek CSS sınıfı (kırmızı çerçeve)
+// Hatali alanin etiketine eklenecek CSS sinifi
 function hataSinifi(array $hatalar, string $alan): string
 {
     return isset($hatalar[$alan]) ? ' alan-hatali' : '';
 }
 
-// Hatalı alanın altına yazılacak mesaj
 function alanHatasi(array $hatalar, string $alan): string
 {
     return isset($hatalar[$alan]) ? '<small class="alan-hata">' . e($hatalar[$alan]) . '</small>' : '';
 }
 
-// Formun üstünde gösterilen hata özeti: hangi alanların düzeltilmesi gerektiğini listeler.
 function hataOzeti(array $hatalar): string
 {
     if (!$hatalar) {
@@ -156,11 +148,10 @@ function hataOzeti(array $hatalar): string
     return $html . '</ul></div>';
 }
 
-// Önem derecesini yıldızla gösterir: 3 -> ★★★☆☆
-function onemYildizlari(int $onem): string
+// 3 -> ★★★☆☆
+function yildizlar(float $deger): string
 {
-    $onem = max(0, min(5, $onem));   // dosya elle bozulsa bile 0-5 arasında kalsın
-    return '<span class="onem" title="Önem: ' . $onem . '/5">'
-        . str_repeat('★', $onem)
-        . '<span class="bos">' . str_repeat('★', 5 - $onem) . '</span></span>';
+    $n = (int) max(0, min(5, round($deger)));
+    return '<span class="yildiz" title="' . number_format($deger, 1) . '/5">'
+        . str_repeat('★', $n) . '<span class="bos">' . str_repeat('★', 5 - $n) . '</span></span>';
 }

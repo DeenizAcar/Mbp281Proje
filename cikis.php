@@ -6,13 +6,13 @@
 require __DIR__ . '/includes/baslat.php';
 
 if (!postMu()) {
-    yonlendir('kampanyalar.php');
+    yonlendir('index.php');
 }
-csrfKontrol('kampanyalar.php');
+csrfKontrol('index.php');
 
 cikisYap();
 
 // Eski oturum silindi; "çıkış yapıldı" mesajını taşımak için yeni, boş bir oturum aç
 oturumuBaslat();
-mesajEkle('basari', 'Çıkış yapıldı. Defter kapandı.');
+mesajEkle('basari', 'Çıkış yapıldı. Yine bekleriz!');
 yonlendir('index.php');

@@ -51,111 +51,54 @@ function tamSayiHatasi(string $etiket, string $deger, int $min, int $max): ?stri
     return null;
 }
 
-// Değer, gerçekten var olan bir YYYY-AA-GG tarihi mi? (2026-02-30 reddedilir)
-function tarihHatasi(string $etiket, string $deger): ?string
+// ---------- Oyun kaydi ----------
+function oyunDogrula(array $girdi): array
 {
-    if ($deger === '') {
-        return "$etiket boş bırakılamaz.";
+    $veri = [];
+    foreach (['ad', 'aciklama', 'nasil', 'kategori', 'emoji', 'renk', 'motor'] as $alan) {
+        $veri[$alan] = alanDegeri($girdi, $alan);
     }
-    $tarih = DateTime::createFromFormat('!Y-m-d', $deger);
-    if ($tarih === false || $tarih->format('Y-m-d') !== $deger) {
-        return "$etiket geçerli bir tarih olmalı (ör. 2026-12-21).";
-    }
-    return null;
+    $hatalar = array_filter([
+        'ad'       => uzunlukHatasi('Oyun adı', $veri['ad'], 2, 50),
+        'aciklama' => uzunlukHatasi('Açıklama', $veri['aciklama'], 5, 160),
+        'nasil'    => uzunlukHatasi('Nasıl oynanır', $veri['nasil'], 5, 600),
+        'kategori' => secenekHatasi('Kategori', $veri['kategori'], KATEGORILER),
+        'emoji'    => uzunlukHatasi('Simge', $veri['emoji'], 1, 8),
+        'renk'     => preg_match('/^#[0-9a-fA-F]{6}$/', $veri['renk']) ? null : 'Renk #RRGGBB biçiminde olmalı.',
+        'motor'    => secenekHatasi('Oyun motoru', $veri['motor'], motorListesi()),
+    ]);
+    return [$veri, $hatalar];
 }
 
-// "korku, siyaset ,  ejderha" -> ['korku', 'siyaset', 'ejderha']  (boşları ve tekrarları atar)
-function etiketleriAyir(string $metin): array
+// ---------- Yorum ----------
+function yorumDogrula(array $girdi): array
 {
-    $etiketler = [];
-    foreach (explode(',', $metin) as $parca) {
-        $etiket = trim($parca);
-        if ($etiket !== '' && !in_array($etiket, $etiketler, true)) {
-            $etiketler[] = $etiket;
+    $veri = ['yildiz' => alanDegeri($girdi, 'yildiz'), 'metin' => alanDegeri($girdi, 'metin')];
+    $hatalar = array_filter([
+        'yildiz' => tamSayiHatasi('Yıldız', $veri['yildiz'], 1, 5),
+        'metin'  => uzunlukHatasi('Yorum', $veri['metin'], 2, 300),
+    ]);
+    $veri['yildiz'] = (int) $veri['yildiz'];
+    return [$veri, $hatalar];
+}
+
+// ---------- Uye kaydi ----------
+function uyeDogrula(string $ad, string $parola, string $tekrar): array
+{
+    $hatalar = [];
+    if (!preg_match('/^[a-zA-Z0-9_çğıöşüÇĞİÖŞÜ]{2,20}$/u', $ad)) {
+        $hatalar['kullanici_adi'] = 'Kullanıcı adı 2–20 karakter olmalı; harf, rakam ve alt çizgi kullanın.';
+    } else {
+        foreach (okuJson(KULLANICI_DOSYASI) as $k) {
+            if (kucukHarf($k['kullanici_adi']) === kucukHarf($ad)) {
+                $hatalar['kullanici_adi'] = 'Bu kullanıcı adı alınmış, başka bir ad seçin.';
+            }
         }
     }
-    return $etiketler;
-}
-
-function etiketHatasi(array $etiketler): ?string
-{
-    if (count($etiketler) > 10) {
-        return 'En fazla 10 etiket ekleyebilirsiniz (şu an ' . count($etiketler) . ').';
+    if (mb_strlen($parola) < 6 || strlen($parola) > 72) {
+        $hatalar['parola'] = 'Parola en az 6, en fazla 72 karakter olmalı.';
+    } elseif ($parola !== $tekrar) {
+        $hatalar['tekrar'] = 'İki parola aynı değil.';
     }
-    foreach ($etiketler as $etiket) {
-        if (mb_strlen($etiket) > 30) {
-            return "\"" . kisalt($etiket, 30) . "\" etiketi çok uzun; her etiket en fazla 30 karakter olabilir.";
-        }
-    }
-    return null;
-}
-
-// ---------- Kampanya ----------
-
-function kampanyaDogrula(array $girdi): array
-{
-    $veri = [
-        'ad'            => alanDegeri($girdi, 'ad'),
-        'dunya'         => alanDegeri($girdi, 'dunya'),
-        'sistem'        => alanDegeri($girdi, 'sistem'),
-        'durum'         => alanDegeri($girdi, 'durum'),
-        'oyuncu_sayisi' => alanDegeri($girdi, 'oyuncu_sayisi'),
-        'ozet'          => alanDegeri($girdi, 'ozet'),
-        'etiketler'     => etiketleriAyir(alanDegeri($girdi, 'etiketler')),
-    ];
-
-    $hatalar = [
-        'ad'            => uzunlukHatasi('Kampanya adı', $veri['ad'], 2, 80),
-        'dunya'         => uzunlukHatasi('Dünya', $veri['dunya'], 2, 60),
-        'sistem'        => uzunlukHatasi('Oyun sistemi', $veri['sistem'], 2, 40),
-        'durum'         => secenekHatasi('Durum', $veri['durum'], KAMPANYA_DURUMLARI),
-        'oyuncu_sayisi' => tamSayiHatasi('Oyuncu sayısı', $veri['oyuncu_sayisi'], 1, 12),
-        'ozet'          => uzunlukHatasi('Özet', $veri['ozet'], 0, 1000),
-        'etiketler'     => etiketHatasi($veri['etiketler']),
-    ];
-    $hatalar = array_filter($hatalar);   // null olanları (hatasız alanları) çıkar
-
-    $veri['oyuncu_sayisi'] = (int) $veri['oyuncu_sayisi'];
-    return [$veri, $hatalar];
-}
-
-// ---------- NPC / karakter ----------
-
-function npcDogrula(array $girdi): array
-{
-    $veri = [
-        'ad'       => alanDegeri($girdi, 'ad'),
-        'tur'      => alanDegeri($girdi, 'tur'),
-        'aciklama' => alanDegeri($girdi, 'aciklama'),
-        'onem'     => alanDegeri($girdi, 'onem'),
-    ];
-
-    $hatalar = array_filter([
-        'ad'       => uzunlukHatasi('Ad', $veri['ad'], 2, 60),
-        'tur'      => secenekHatasi('Tür', $veri['tur'], NPC_TURLERI),
-        'aciklama' => uzunlukHatasi('Açıklama', $veri['aciklama'], 0, 1000),
-        'onem'     => tamSayiHatasi('Önem', $veri['onem'], 1, 5),
-    ]);
-
-    $veri['onem'] = (int) $veri['onem'];
-    return [$veri, $hatalar];
-}
-
-// ---------- Seans notu ----------
-
-function seansDogrula(array $girdi): array
-{
-    $veri = [
-        'tarih'  => alanDegeri($girdi, 'tarih'),
-        'baslik' => alanDegeri($girdi, 'baslik'),
-        'not'    => alanDegeri($girdi, 'not'),
-    ];
-
-    $hatalar = array_filter([
-        'tarih'  => tarihHatasi('Seans tarihi', $veri['tarih']),
-        'baslik' => uzunlukHatasi('Başlık', $veri['baslik'], 2, 100),
-        'not'    => uzunlukHatasi('Not', $veri['not'], 1, 5000),
-    ]);
-
-    return [$veri, $hatalar];
+    return $hatalar;
 }

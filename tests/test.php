@@ -7,12 +7,12 @@
 //
 // Ne yapar?
 // 1) data/*.json dosyalarını tests/calisma/ klasörüne kopyalar (gerçek veri bozulmasın diye).
-// 2) "php -S" ile uygulamayı bu kopya veriyle 127.0.0.1:8000'de başlatır (bu port boş olmalı).
+// 2) "php -S" ile uygulamayı bu kopya veriyle 127.0.0.1:8010'da başlatır (bu port boş olmalı).
 // 3) Tarayıcı gibi istek gönderip (çerez + CSRF dahil) sonuçları kontrol eder.
 // =====================================================================
 
-const ADRES = '127.0.0.1:8000';
-const PORT = 8000;
+const ADRES = '127.0.0.1:8010';
+const PORT = 8010;
 
 $kokKlasor = dirname(__DIR__);
 $calismaKlasoru = __DIR__ . '/calisma';
@@ -121,7 +121,7 @@ function istek(string $yontem, string $yol, array $alanlar = []): array
             $kod = (int) $m[1];
         } elseif (stripos($satir, 'Location:') === 0) {
             $konum = trim(substr($satir, 9));
-        } elseif (preg_match('/^Set-Cookie: (KAMPANYADEFTERI=([^;]*))/i', $satir, $m)) {
+        } elseif (preg_match('/^Set-Cookie: (SIKINTIYOK=([^;]*))/i', $satir, $m)) {
             $cerez = ($m[2] === '' || $m[2] === 'deleted') ? '' : $m[1];
         }
     }
@@ -132,358 +132,138 @@ function istek(string $yontem, string $yol, array $alanlar = []): array
 function csrfAl(string $yol): string
 {
     $cevap = istek('GET', $yol);
-    preg_match('/name="csrf" value="([a-f0-9]+)"/', $cevap['govde'], $m);
+    preg_match('/name="csrf" value="([a-f0-9]+)"/', $cevap['govde'], $m)
+        || preg_match('/data-csrf="([a-f0-9]+)"/', $cevap['govde'], $m);
     return $m[1] ?? '';
 }
 
 function girisYap(string $kullanici = 'dm', string $parola = 'ejderha123'): array
 {
-    return istek('POST', 'index.php', ['csrf' => csrfAl('index.php'), 'kullanici_adi' => $kullanici, 'parola' => $parola]);
+    return istek('POST', 'giris.php', ['csrf' => csrfAl('giris.php'), 'kullanici_adi' => $kullanici, 'parola' => $parola]);
 }
 
-function idIleBulTest(array $liste, string $id): ?array
-{
-    foreach ($liste as $kayit) {
-        if ($kayit["id"] === $id) {
-            return $kayit;
-        }
-    }
-    return null;
-}
-
-function veriOku(string $dosyaAdi): array
+function veri(string $dosya): array
 {
     global $calismaKlasoru;
-    $yol = $calismaKlasoru . '/' . $dosyaAdi;
-    return file_exists($yol) ? json_decode(file_get_contents($yol), true) : [];
+    return json_decode(file_get_contents("$calismaKlasoru/$dosya"), true);
 }
 
-// ===================================================================
 veriyiHazirla();
+file_put_contents("$calismaKlasoru/skorlar.json", '[]');
+file_put_contents("$calismaKlasoru/yorumlar.json", '[]');
 sunucuyuBaslat();
 register_shutdown_function('sunucuyuDurdur');
 
-// ---------- 1. Oturum ve giriş ----------
-bolum('1. Oturum ve giriş');
+$oyunlar = veri('oyunlar.json');
+$oyunId = $oyunlar[0]['id'];
 
-$c = istek('GET', 'kampanyalar.php');
-kontrol($c['kod'] === 302 && $c['konum'] === 'index.php', 'Giriş yapmadan korunan sayfa -> giriş sayfasına yönlendirildi');
+bolum('Ana sayfa, arama, filtre, siralama');
+$c = istek('GET', 'index.php');
+kontrol($c['kod'] === 200 && substr_count($c['govde'], 'class="kart"') === count($oyunlar), 'Tum oyunlar listeleniyor (' . count($oyunlar) . ')');
+$c = istek('GET', 'index.php?q=' . urlencode('YILAN'));
+kontrol(str_contains($c['govde'], 'Uygun oyun bulunamadı'), 'Sonuc yoksa mesaj');
+$c = istek('GET', 'index.php?q=' . urlencode('TIRTIL'));
+kontrol(substr_count($c['govde'], 'class="kart"') === 1, 'Turkce buyuk/kucuk harf aramasi');
+$c = istek('GET', 'index.php?kategori=Kelime');
+kontrol(substr_count($c['govde'], 'class="kart"') === 2, 'Kategori filtresi');
+$c = istek('GET', 'index.php?sirala=ad&kategori=uydurma');
+kontrol(strpos($c['govde'], '>Aç Tırtıl<') < strpos($c['govde'], '>Zar Cesareti<'), 'Ada gore siralama, gecersiz kategori yok sayiliyor');
 
-$c = istek('GET', 'data/users.json');
-kontrol($c['kod'] === 403 && strpos($c['govde'], 'parola_hash') === false, 'data/users.json tarayıcıdan indirilemiyor (403)');
+bolum('Oyun sayfalari ve motorlar');
+$hepsi = true;
+foreach ($oyunlar as $o) {
+    $c = istek('GET', 'oyun.php?id=' . $o['id']);
+    $hepsi = $hepsi && $c['kod'] === 200 && str_contains($c['govde'], 'assets/js/oyunlar/' . $o['motor'] . '.js')
+        && is_file("$kokKlasor/assets/js/oyunlar/{$o['motor']}.js");
+}
+kontrol($hepsi, 'Her oyunun sayfasi aciliyor ve motor dosyasi var');
+kontrol(istek('GET', 'oyun.php?id=yok')['konum'] === 'index.php', 'Olmayan oyun ana sayfaya doner');
 
-$c = istek('GET', 'includes/veri.php');
-kontrol($c['kod'] === 403, 'includes/ klasörü tarayıcıdan açılamıyor (403)');
-
-$c = istek('POST', 'index.php', ['csrf' => csrfAl('index.php'), 'kullanici_adi' => '', 'parola' => '']);
-kontrol(strpos($c['govde'], 'Kullanıcı adı boş bırakılamaz') !== false, 'Boş kullanıcı adı/parola -> alan adıyla hata mesajı');
-
-$c = girisYap('dm', 'yanlis-parola');
-kontrol($c['kod'] === 200 && strpos($c['govde'], 'Kullanıcı adı veya parola hatalı') !== false, 'Yanlış parola -> giriş reddedildi');
-
-$c = girisYap('olmayan', 'ejderha123');
-kontrol(strpos($c['govde'], 'Kullanıcı adı veya parola hatalı') !== false, 'Olmayan kullanıcı -> giriş reddedildi');
-
-$c = istek('POST', 'index.php', ['csrf' => 'sahte', 'kullanici_adi' => 'dm', 'parola' => 'ejderha123']);
-kontrol($c['konum'] === 'index.php' && istek('GET', 'kampanyalar.php')['kod'] === 302, 'Geçersiz CSRF anahtarıyla giriş reddedildi');
-
-$oncekiCerez = $cerez;
-$c = girisYap();
-kontrol($c['kod'] === 302 && $c['konum'] === 'kampanyalar.php', 'Doğru parola -> kampanyalara yönlendirildi');
-kontrol($cerez !== '' && $cerez !== $oncekiCerez, 'Girişte oturum kimliği yenilendi (session_regenerate_id)');
-
-$c = istek('GET', 'kampanyalar.php');
-kontrol($c['kod'] === 200 && strpos($c['govde'], 'Kampanyalar') !== false, 'Giriş sonrası korunan sayfa açılıyor');
-
-$c = istek('POST', 'cikis.php', ['csrf' => 'sahte']);
-kontrol(istek('GET', 'kampanyalar.php')['kod'] === 200, 'CSRF anahtarı olmadan çıkış yapılamıyor');
-
-$c = istek('POST', 'cikis.php', ['csrf' => csrfAl('kampanyalar.php')]);
-kontrol($c['kod'] === 302 && $c['konum'] === 'index.php', 'Çıkış yapıldı');
-$c = istek('GET', 'kampanyalar.php');
-kontrol($c['kod'] === 302 && $c['konum'] === 'index.php', 'Çıkıştan sonra korunan sayfa tekrar kapalı');
-
-// ---------- 2. Kampanya CRUD ----------
-bolum('2. Kampanya ekleme / listeleme / güncelleme / silme');
-
-// Sayfa adresinden id'yi alır: "kampanya.php?id=abc" -> "abc"
-function adrestenId(string $adres): string
-{
-    parse_str((string) parse_url($adres, PHP_URL_QUERY), $parametreler);
-    return $parametreler['id'] ?? '';
+bolum('Giris yapmadan korunanlar');
+foreach (['profil.php', 'oyun_form.php', 'oyun_sil.php?id=' . $oyunId, 'yorum_form.php?id=x', 'yorum_sil.php?id=x', 'skor_sil.php?id=x'] as $yol) {
+    kontrol(istek('GET', $yol)['konum'] === 'giris.php', "$yol giris istiyor");
+}
+kontrol(istek('POST', 'skor_kaydet.php', ['oyun_id' => $oyunId, 'puan' => 5])['kod'] === 401, 'Misafir skor gonderemez');
+foreach (['data/users.json', 'includes/veri.php', '.git/config'] as $yol) {
+    kontrol(istek('GET', $yol)['kod'] === 403, "$yol disariya kapali");
 }
 
-function kampanyaGonder(array $alanlar, string $id = ''): array
-{
-    $yol = 'kampanya_form.php' . ($id !== '' ? '?id=' . $id : '');
-    return istek('POST', $yol, $alanlar + ['csrf' => csrfAl($yol)]);
-}
+bolum('Uyelik');
+$csrf = csrfAl('kayit.php');
+$c = istek('POST', 'kayit.php', ['csrf' => $csrf, 'kullanici_adi' => 'DM', 'parola' => '123', 'tekrar' => '123']);
+kontrol(str_contains($c['govde'], 'alınmış') && str_contains($c['govde'], 'en az 6'), 'Alinmis ad ve kisa parola reddediliyor');
+$c = istek('POST', 'kayit.php', ['csrf' => $csrf, 'kullanici_adi' => 'ayse', 'parola' => 'gizli123', 'tekrar' => 'gizli124']);
+kontrol(str_contains($c['govde'], 'aynı değil') && count(veri('users.json')) === 1, 'Farkli parolalar reddediliyor');
+$c = istek('POST', 'kayit.php', ['csrf' => $csrf, 'kullanici_adi' => 'ayse', 'parola' => 'gizli123', 'tekrar' => 'gizli123']);
+$yeni = veri('users.json')[1] ?? [];
+kontrol($c['konum'] === 'index.php' && ($yeni['rol'] ?? '') === 'oyuncu' && password_verify('gizli123', $yeni['parola_hash'] ?? ''), 'Uye olunuyor, parola hash olarak saklaniyor');
 
-$ornekKampanya = [
-    'ad' => 'Test Kampanyası', 'dunya' => 'Eberron', 'sistem' => 'D&D 5e',
-    'durum' => 'Aktif', 'oyuncu_sayisi' => '5', 'ozet' => 'Deneme özeti', 'etiketler' => 'a, b, a',
-];
+bolum('Skor');
+$csrf = csrfAl('oyun.php?id=' . $oyunId);
+kontrol(istek('POST', 'skor_kaydet.php', ['oyun_id' => $oyunId, 'puan' => 500])['kod'] === 403, 'CSRF olmadan skor yok');
+$gonder = fn($p) => istek('POST', 'skor_kaydet.php', ['csrf' => $csrf, 'oyun_id' => $oyunId, 'puan' => $p]);
+kontrol(str_contains($gonder(500)['govde'], '"rekor":true'), 'Ilk skor kaydediliyor');
+kontrol(str_contains($gonder(300)['govde'], '"rekor":false') && veri('skorlar.json')[0]['puan'] === 500, 'Dusuk skor rekoru ezmiyor');
+$gonder(900);
+kontrol(count(veri('skorlar.json')) === 1 && veri('skorlar.json')[0]['puan'] === 900, 'Yeni rekor ayni kaydi guncelliyor');
+kontrol($gonder(-5)['kod'] === 422 && $gonder('abc')['kod'] === 422 && $gonder(99999999)['kod'] === 422, 'Gecersiz puan reddediliyor');
+kontrol(istek('GET', 'oyun_form.php')['konum'] === 'index.php', 'Oyuncu oyun ekleyemez');
 
-girisYap();
-$oncekiSayi = count(veriOku('kampanyalar.json'));
+bolum('Yorum');
+$adres = 'oyun.php?id=' . $oyunId;
+$c = istek('POST', $adres, ['csrf' => $csrf, 'yildiz' => 9, 'metin' => '']);
+kontrol(str_contains($c['govde'], 'Kayıt yapılmadı') && veri('yorumlar.json') === [], 'Hatali yorum kaydedilmiyor');
+istek('POST', $adres, ['csrf' => $csrf, 'yildiz' => 4, 'metin' => '<script>alert(1)</script>']);
+$yorumId = veri('yorumlar.json')[0]['id'] ?? '';
+$c = istek('GET', $adres);
+kontrol($yorumId !== '' && str_contains($c['govde'], '&lt;script&gt;') && !str_contains($c['govde'], '<script>alert'), 'Yorum eklendi, XSS etkisiz');
+istek('POST', "yorum_form.php?id=$yorumId", ['csrf' => $csrf, 'yildiz' => 2, 'metin' => 'Degistirdim']);
+kontrol(veri('yorumlar.json')[0]['metin'] === 'Degistirdim' && count(veri('yorumlar.json')) === 1, 'Yorum guncelleniyor');
+istek('GET', "yorum_sil.php?id=$yorumId");
+kontrol(count(veri('yorumlar.json')) === 1, 'GET ile silinmiyor (once onay)');
 
-$c = kampanyaGonder($ornekKampanya);
-$id1 = adrestenId($c['konum']);
-kontrol($c['kod'] === 302 && strpos($c['konum'], 'kampanya.php?id=') === 0, 'Geçerli kampanya eklendi, detay sayfasına yönlendirildi (PRG)');
-$kayit = idIleBulTest(veriOku('kampanyalar.json'), $id1);
-kontrol($kayit !== null && $kayit['oyuncu_sayisi'] === 5 && $kayit['etiketler'] === ['a', 'b'], 'JSON\'a doğru yazıldı (oyuncu sayısı int, tekrar eden etiket atıldı)');
-kontrol(strpos(istek('GET', 'kampanya.php?id=' . $id1)['govde'], 'kampanyası deftere eklendi') !== false, 'Başarı mesajı gösterildi');
-
-$c = kampanyaGonder($ornekKampanya);
-$id2 = adrestenId($c['konum']);
-$liste = veriOku('kampanyalar.json');
-kontrol(count($liste) === $oncekiSayi + 2 && $id1 !== $id2, 'Aynı adlı ikinci kampanya ayrı id ile eklendi');
-
-$c = istek('GET', 'kampanyalar.php');
-kontrol(substr_count($c['govde'], '>Test Kampanyası</a>') === 2, 'Listede iki kayıt da görünüyor');
-
-$c = kampanyaGonder(['ad' => 'Test Kampanyası (düzenlendi)', 'oyuncu_sayisi' => '3'] + $ornekKampanya, $id1);
-$liste = veriOku('kampanyalar.json');
-$k1 = idIleBulTest($liste, $id1);
-$k2 = idIleBulTest($liste, $id2);
-kontrol($c['konum'] === 'kampanya.php?id=' . $id1, 'Güncelleme sonrası aynı kaydın sayfasına dönüldü');
-kontrol(count($liste) === $oncekiSayi + 2, 'Güncellemede kopya kayıt oluşmadı');
-kontrol($k1['ad'] === 'Test Kampanyası (düzenlendi)' && $k1['oyuncu_sayisi'] === 3, 'Doğru kayıt (id ile) güncellendi');
-kontrol($k2['ad'] === 'Test Kampanyası' && $k2['oyuncu_sayisi'] === 5, 'Aynı adlı diğer kayıt değişmedi');
-kontrol($k1['olusturma_tarihi'] === idIleBulTest(veriOku('kampanyalar.json'), $id1)['olusturma_tarihi'] && isset($k1['olusturma_tarihi']), 'Oluşturma tarihi korundu');
-
-$c = istek('GET', 'kampanya_sil.php?id=' . $id2);
-kontrol(strpos($c['govde'], 'Kampanya silinsin mi?') !== false && count(veriOku('kampanyalar.json')) === $oncekiSayi + 2, 'Silme bağlantısı (GET) yalnızca onay sayfası gösteriyor, silmiyor');
-
-$c = istek('POST', 'kampanya_sil.php?id=' . $id2, ['csrf' => 'sahte']);
-kontrol(count(veriOku('kampanyalar.json')) === $oncekiSayi + 2, 'CSRF anahtarı olmadan silme reddedildi');
-
-$c = istek('POST', 'kampanya_sil.php?id=' . $id2, ['csrf' => csrfAl('kampanyalar.php')]);
-$liste = veriOku('kampanyalar.json');
-kontrol($c['konum'] === 'kampanyalar.php' && idIleBulTest($liste, $id2) === null, 'Onaylı POST ile kayıt silindi');
-kontrol(count($liste) === $oncekiSayi + 1 && idIleBulTest($liste, $id1) !== null, 'Silmede diğer kayıtlar korundu');
-
-// Olmayan / hatalı id
-$once = veriOku('kampanyalar.json');
-$c = istek('GET', 'kampanya_form.php?id=ffffffffffffffff');
-kontrol($c['kod'] === 302 && $c['konum'] === 'kampanyalar.php', 'Olmayan id ile düzenleme -> listeye dönüldü');
-kontrol(strpos(istek('GET', 'kampanyalar.php')['govde'], 'bulunamadı') !== false, 'Olmayan id için anlaşılır hata mesajı gösterildi');
-kampanyaGonder($ornekKampanya, 'ffffffffffffffff');
-istek('POST', 'kampanya_sil.php?id=ffffffffffffffff', ['csrf' => csrfAl('kampanyalar.php')]);
-istek('GET', 'kampanya.php?id=../../etc/passwd');
-kontrol(veriOku('kampanyalar.json') === $once, 'Olmayan/hatalı id ile güncelleme ve silme veriyi değiştirmedi');
-
-// Giriş yapmadan veri değiştirme
-$csrf = csrfAl('kampanyalar.php');
+bolum('Cikis ve baska kullanici');
 istek('POST', 'cikis.php', ['csrf' => $csrf]);
-$c = istek('POST', 'kampanya_sil.php?id=' . $id1, ['csrf' => $csrf]);
-kontrol($c['konum'] === 'index.php' && idIleBulTest(veriOku('kampanyalar.json'), $id1) !== null, 'Giriş yapmadan silme işlemi reddedildi');
-$c = istek('POST', 'kampanya_form.php', $ornekKampanya + ['csrf' => $csrf]);
-kontrol($c['konum'] === 'index.php' && count(veriOku('kampanyalar.json')) === count($once), 'Giriş yapmadan ekleme işlemi reddedildi');
-girisYap();
+kontrol(istek('GET', 'profil.php')['konum'] === 'giris.php', 'Cikistan sonra profil kapali');
+$c = istek('POST', 'giris.php', ['csrf' => csrfAl('giris.php'), 'kullanici_adi' => 'ayse', 'parola' => 'yanlis1']);
+kontrol(str_contains($c['govde'], 'hatalı'), 'Yanlis parola reddediliyor');
+$cerez = '';
+$csrf = csrfAl('kayit.php');
+istek('POST', 'kayit.php', ['csrf' => $csrf, 'kullanici_adi' => 'mehmet', 'parola' => 'gizli123', 'tekrar' => 'gizli123']);
+$csrf = csrfAl($adres);
+istek('POST', "yorum_sil.php?id=$yorumId", ['csrf' => $csrf]);
+istek('POST', 'skor_sil.php?id=' . veri('skorlar.json')[0]['id'], ['csrf' => $csrf]);
+kontrol(count(veri('yorumlar.json')) === 1 && count(veri('skorlar.json')) === 1, 'Baskasinin yorumu / skoru silinemiyor');
 
-// ---------- 3. Doğrulama ve mesajlar ----------
-bolum('3. Doğrulama, hata mesajları, bozuk JSON, kalıcılık');
-
-$once = veriOku('kampanyalar.json');
-
-$c = kampanyaGonder(['ad' => '', 'dunya' => '', 'sistem' => '', 'oyuncu_sayisi' => ''] + $ornekKampanya);
-kontrol($c['kod'] === 200 && strpos($c['govde'], 'Kampanya adı boş bırakılamaz') !== false
-    && strpos($c['govde'], 'Dünya boş bırakılamaz') !== false
-    && strpos($c['govde'], 'Oyuncu sayısı boş bırakılamaz') !== false, 'Boş alanlar -> her alan için ayrı mesaj');
-
-$c = kampanyaGonder(['ad' => '   '] + $ornekKampanya);
-kontrol(strpos($c['govde'], 'Kampanya adı boş bırakılamaz') !== false, 'Yalnızca boşluktan oluşan ad reddedildi');
-
-$c = kampanyaGonder(['oyuncu_sayisi' => '-3'] + $ornekKampanya);
-kontrol(strpos($c['govde'], 'Oyuncu sayısı 1 ile 12 arasında bir tam sayı olmalı') !== false, 'Negatif oyuncu sayısı reddedildi');
-
-$c = kampanyaGonder(['oyuncu_sayisi' => 'dört'] + $ornekKampanya);
-kontrol(strpos($c['govde'], 'tam sayı olmalı (girilen: &quot;dört&quot;)') !== false, 'Sayı yerine metin reddedildi (girilen değer mesajda)');
-
-$c = kampanyaGonder(['oyuncu_sayisi' => '3.5'] + $ornekKampanya);
-kontrol(strpos($c['govde'], 'tam sayı olmalı') !== false, 'Ondalıklı sayı reddedildi');
-
-$c = kampanyaGonder(['durum' => 'Silindi'] + $ornekKampanya);
-kontrol(strpos($c['govde'], 'Durum için listeden geçerli bir değer seçin') !== false, 'İzin verilmeyen durum değeri reddedildi');
-
-$c = kampanyaGonder(['ad' => str_repeat('ş', 81)] + $ornekKampanya);
-kontrol(strpos($c['govde'], 'en fazla 80 karakter olabilir (şu an 81 karakter)') !== false, 'Çok uzun ad reddedildi (Türkçe harfler doğru sayıldı)');
-
-$c = kampanyaGonder(['ad' => ['dizi', 'gönderildi']] + $ornekKampanya);
-kontrol($c['kod'] === 200 && strpos($c['govde'], 'Kampanya adı boş bırakılamaz') !== false, 'Metin yerine dizi gönderilince hata vermeden reddedildi');
-
-$c = kampanyaGonder(['ad' => 'Geçersiz örnek', 'oyuncu_sayisi' => 'x'] + $ornekKampanya);
-kontrol(strpos($c['govde'], 'value="Geçersiz örnek"') !== false, 'Hatalı formda kullanıcının yazdıkları korunuyor');
-
-kontrol(veriOku('kampanyalar.json') === $once, 'Hatalı formların hiçbiri JSON\'a yazılmadı');
-
-$c = kampanyaGonder(['ad' => '<script>alert(1)</script>'] + $ornekKampanya);
-$xssId = adrestenId($c['konum']);
-$c = istek('GET', 'kampanya.php?id=' . $xssId);
-kontrol(strpos($c['govde'], '<script>alert(1)</script>') === false && strpos($c['govde'], '&lt;script&gt;') !== false, 'HTML içeren ad htmlspecialchars ile zararsız yazıldı');
-istek('POST', 'kampanya_sil.php?id=' . $xssId, ['csrf' => csrfAl('kampanyalar.php')]);
-
-// Bozuk JSON: veri ezilmemeli
-$bozukIcerik = '[{"id": "abc", "ad": "yarım kal';
-file_put_contents($calismaKlasoru . '/kampanyalar.json', $bozukIcerik);
-$c = istek('GET', 'kampanyalar.php');
-kontrol($c['kod'] === 500 && strpos($c['govde'], 'JSON bozuk') !== false, 'Bozuk JSON -> anlaşılır hata sayfası');
-kampanyaGonder($ornekKampanya);
-istek('POST', 'kampanya_sil.php?id=' . $id1, ['csrf' => csrfAl('index.php')]);
-kontrol(file_get_contents($calismaKlasoru . '/kampanyalar.json') === $bozukIcerik, 'Bozuk JSON varken ekleme/silme dosyayı ezmedi');
-file_put_contents($calismaKlasoru . '/kampanyalar.json', json_encode($once, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-
-file_put_contents($calismaKlasoru . '/kampanyalar.json', '{"id": "tek nesne"}');
-$c = istek('GET', 'kampanyalar.php');
-kontrol($c['kod'] === 500, 'Liste yerine tek nesne içeren JSON da reddedildi');
-file_put_contents($calismaKlasoru . '/kampanyalar.json', json_encode($once, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-
-// Kalıcılık: sunucuyu kapatıp açınca veri durmalı
-sunucuyuDurdur();
-sunucuyuBaslat();
+bolum('Yonetici: oyun ekle, duzenle, sil');
 $cerez = '';
 girisYap();
-$c = istek('GET', 'kampanya.php?id=' . $id1);
-kontrol($c['kod'] === 200 && strpos($c['govde'], 'Test Kampanyası (düzenlendi)') !== false, 'Sunucu yeniden başlatılınca veri kalıcı');
-kontrol(glob($calismaKlasoru . '/*.tmp') === [], 'Geride geçici (.tmp) dosya kalmadı');
+$csrf = csrfAl('oyun_form.php');
+$alanlar = ['csrf' => $csrf, 'ad' => 'Hizli Zar', 'aciklama' => 'Deneme oyunu', 'nasil' => 'Zar at ve kazan.', 'kategori' => 'Macera', 'emoji' => '🎲', 'renk' => '#112233', 'motor' => 'zar'];
+istek('POST', 'oyun_form.php', ['motor' => '../../x', 'renk' => 'red'] + $alanlar);
+kontrol(count(veri('oyunlar.json')) === count($oyunlar), 'Gecersiz motor / renk reddediliyor');
+istek('POST', 'oyun_form.php', $alanlar);
+$son = veri('oyunlar.json');
+$yeniOyun = end($son);
+kontrol(count($son) === count($oyunlar) + 1 && $yeniOyun['ad'] === 'Hizli Zar', 'Oyun ekleniyor');
+istek('POST', 'oyun_form.php?id=' . $yeniOyun['id'], ['ad' => 'Yavas Zar'] + $alanlar);
+$son = veri('oyunlar.json');
+kontrol(end($son)['ad'] === 'Yavas Zar' && count($son) === count($oyunlar) + 1, 'Oyun duzenleniyor');
+$c = istek('GET', "oyun_sil.php?id=$oyunId");
+kontrol(str_contains($c['govde'], '1 yorum') && str_contains($c['govde'], '1 skor'), 'Silme onayinda bagli kayit sayilari');
+istek('POST', "oyun_sil.php?id=$oyunId", ['csrf' => $csrf]);
+kontrol(count(veri('oyunlar.json')) === count($oyunlar) && veri('yorumlar.json') === [] && veri('skorlar.json') === [], 'Oyun, yorumlari ve skorlari siliniyor');
 
-// ---------- 4. NPC ve seans notları ----------
-bolum('4. NPC / karakter ve seans notları');
+bolum('Bozuk dosya korunuyor');
+file_put_contents("$calismaKlasoru/oyunlar.json", '{bozuk');
+$c = istek('GET', 'index.php');
+kontrol($c['kod'] === 500 && str_contains($c['govde'], 'JSON bozuk'), 'Anlasilir hata sayfasi');
+istek('POST', 'oyun_form.php', $alanlar);
+kontrol(file_get_contents("$calismaKlasoru/oyunlar.json") === '{bozuk', 'Bozuk dosyanin uzerine yazilmiyor');
 
-$kId = 'c1a0e5f2b7d94a31';   // örnek veri: "Kül Tacının Laneti"
-$npcOnce = veriOku('npc_ve_karakterler.json');
-
-function npcGonder(array $alanlar, string $sorgu): array
-{
-    $yol = 'npc_form.php?' . $sorgu;
-    return istek('POST', $yol, $alanlar + ['csrf' => csrfAl($yol)]);
-}
-
-$ornekNpc = ['ad' => 'Test Büyücüsü', 'tur' => 'NPC', 'aciklama' => 'Deneme', 'onem' => '4'];
-
-$c = npcGonder($ornekNpc, 'kampanya_id=' . $kId);
-$npcListe = veriOku('npc_ve_karakterler.json');
-$yeniNpc = end($npcListe);
-kontrol($c['konum'] === 'kampanya.php?id=' . $kId . '#npcler' && count($npcListe) === count($npcOnce) + 1, 'NPC eklendi, kampanya sayfasına dönüldü');
-kontrol($yeniNpc['kampanya_id'] === $kId && $yeniNpc['onem'] === 4, 'NPC doğru kampanyaya bağlandı, önem int');
-kontrol(strpos(istek('GET', 'kampanya.php?id=' . $kId)['govde'], 'Test Büyücüsü') !== false, 'NPC kampanya sayfasında listelendi');
-
-$c = npcGonder(['onem' => '6'] + $ornekNpc, 'kampanya_id=' . $kId);
-kontrol(strpos($c['govde'], 'Önem 1 ile 5 arasında bir tam sayı olmalı') !== false, 'Önem 6 reddedildi');
-$c = npcGonder(['onem' => '0'] + $ornekNpc, 'kampanya_id=' . $kId);
-kontrol(strpos($c['govde'], 'Önem 1 ile 5 arasında') !== false, 'Önem 0 reddedildi');
-$c = npcGonder(['tur' => 'Ejderha'] + $ornekNpc, 'kampanya_id=' . $kId);
-kontrol(strpos($c['govde'], 'Tür için listeden geçerli bir değer seçin: NPC, Oyuncu, Canavar') !== false, 'İzin verilmeyen tür reddedildi');
-$c = npcGonder($ornekNpc, 'kampanya_id=ffffffffffffffff');
-kontrol($c['konum'] === 'kampanyalar.php', 'Olmayan kampanyaya NPC eklenemedi');
-kontrol(count(veriOku('npc_ve_karakterler.json')) === count($npcOnce) + 1, 'Hatalı NPC formları JSON\'a yazılmadı');
-
-// Güncelleme: kampanya_id formdan değiştirilemez
-$c = npcGonder(['ad' => 'Test Büyücüsü II', 'kampanya_id' => '9d2c7a5e3b1f8046'] + $ornekNpc, 'id=' . $yeniNpc['id']);
-$npcListe = veriOku('npc_ve_karakterler.json');
-$guncel = idIleBulTest($npcListe, $yeniNpc['id']);
-kontrol($guncel['ad'] === 'Test Büyücüsü II' && $guncel['kampanya_id'] === $kId && count($npcListe) === count($npcOnce) + 1, 'NPC güncellendi, kopya oluşmadı, kampanyası değişmedi');
-
-$c = istek('POST', 'npc_sil.php?id=' . $yeniNpc['id'], ['csrf' => csrfAl('kampanyalar.php')]);
-kontrol(veriOku('npc_ve_karakterler.json') === $npcOnce, 'NPC silindi, diğer NPC\'ler aynen korundu');
-
-// Seans notları
-$seansOnce = veriOku('seans_notlari.json');
-function seansGonder(array $alanlar, string $sorgu): array
-{
-    $yol = 'seans_form.php?' . $sorgu;
-    return istek('POST', $yol, $alanlar + ['csrf' => csrfAl($yol)]);
-}
-$c = seansGonder(['tarih' => '2026-02-30', 'baslik' => 'X', 'not' => ''], 'kampanya_id=' . $kId);
-kontrol(strpos($c['govde'], 'Seans tarihi geçerli bir tarih olmalı') !== false
-    && strpos($c['govde'], 'Başlık en az 2 karakter') !== false
-    && strpos($c['govde'], 'Not boş bırakılamaz') !== false, 'Geçersiz tarih (30 Şubat), kısa başlık, boş not reddedildi');
-$c = seansGonder(['tarih' => '2026-12-01', 'baslik' => 'Test Seansı', 'not' => "Satır 1\nSatır 2"], 'kampanya_id=' . $kId);
-$seansListe = veriOku('seans_notlari.json');
-$yeniSeans = end($seansListe);
-kontrol(count($seansListe) === count($seansOnce) + 1 && $yeniSeans['kampanya_id'] === $kId, 'Seans notu eklendi');
-seansGonder(['tarih' => '2026-12-02', 'baslik' => 'Test Seansı (düzeltildi)', 'not' => 'x'], 'id=' . $yeniSeans['id']);
-$seansListe = veriOku('seans_notlari.json');
-kontrol(count($seansListe) === count($seansOnce) + 1 && idIleBulTest($seansListe, $yeniSeans['id'])['tarih'] === '2026-12-02', 'Seans notu güncellendi, kopya oluşmadı');
-istek('POST', 'seans_sil.php?id=' . $yeniSeans['id'], ['csrf' => csrfAl('kampanyalar.php')]);
-kontrol(veriOku('seans_notlari.json') === $seansOnce, 'Seans notu silindi, diğerleri korundu');
-
-// Kampanya silinince bağlı kayıtlar da silinmeli, başka kampanyanınkiler kalmalı
-$silinecek = '9d2c7a5e3b1f8046';   // örnek veri: "Ejderhanın Borcu" (2 NPC, 2 not)
-$c = istek('GET', 'kampanya_sil.php?id=' . $silinecek);
-kontrol(strpos($c['govde'], '2 NPC / karakter') !== false && strpos($c['govde'], '2 seans notu') !== false, 'Kampanya silme onayında bağlı kayıt sayıları yazıyor');
-istek('POST', 'kampanya_sil.php?id=' . $silinecek, ['csrf' => csrfAl('kampanyalar.php')]);
-$kalanNpc = veriOku('npc_ve_karakterler.json');
-kontrol(count(array_filter($kalanNpc, function ($n) use ($silinecek) { return $n['kampanya_id'] === $silinecek; })) === 0
-    && count($kalanNpc) === count($npcOnce) - 2, 'Kampanyanın NPC\'leri silindi, diğer kampanyalarınkiler korundu');
-kontrol(count(veriOku('seans_notlari.json')) === count($seansOnce) - 2, 'Kampanyanın seans notları silindi, diğerleri korundu');
-
-// Giriş yapmadan NPC silme
-$csrf = csrfAl('kampanyalar.php');
-istek('POST', 'cikis.php', ['csrf' => $csrf]);
-istek('POST', 'npc_sil.php?id=5a1e9c3d7b2f4860', ['csrf' => $csrf]);
-kontrol(idIleBulTest(veriOku('npc_ve_karakterler.json'), '5a1e9c3d7b2f4860') !== null, 'Giriş yapmadan NPC silinemedi');
-girisYap();
-
-// ---------- 5. Arama, filtre, sıralama ----------
-bolum('5. Arama, filtre, sıralama, boş liste mesajları');
-
-// Kart başlıklarını sayfadaki sırasıyla döndürür
-function kartBasliklari(string $html): array
-{
-    preg_match_all('#<h2><a href="kampanya\.php\?id=[a-f0-9]+">([^<]+)</a></h2>#', $html, $m);
-    return array_map('html_entity_decode', $m[1]);
-}
-
-$c = istek('GET', 'kampanyalar.php?q=' . urlencode('KÜL'));
-kontrol(kartBasliklari($c['govde']) === ['Kül Tacının Laneti'], 'Arama büyük/küçük harf duyarsız ("KÜL" -> "Kül Tacının Laneti")');
-$c = istek('GET', 'kampanyalar.php?q=' . urlencode('ŞEHİR'));
-kontrol(kartBasliklari($c['govde']) === ['Sisli Liman Entrikaları'], 'Etiketlerde de aranıyor, Türkçe İ/Ş doğru ("ŞEHİR" -> şehir etiketi)');
-$c = istek('GET', 'kampanyalar.php?durum=' . urlencode('Tamamlandı'));
-kontrol(kartBasliklari($c['govde']) === ['Yedi Fener Yolu'], 'Durum filtresi çalışıyor');
-$c = istek('GET', 'kampanyalar.php?q=' . urlencode('ejderhasız-kelime'));
-kontrol(strpos($c['govde'], 'Uygun kayıt bulunamadı') !== false && kartBasliklari($c['govde']) === [], 'Sonuç yoksa "Uygun kayıt bulunamadı"');
-$c = istek('GET', 'kampanyalar.php?durum=Bilinmeyen&sirala=hack');
-kontrol($c['kod'] === 200 && count(kartBasliklari($c['govde'])) === count(veriOku('kampanyalar.json')), 'Geçersiz filtre/sıralama değeri yok sayıldı');
-
-$c = istek('GET', 'kampanyalar.php?sirala=ad');
-$basliklar = kartBasliklari($c['govde']);
-$beklenen = $basliklar;
-usort($beklenen, function ($a, $b) {
-    $anahtar = function ($s) { return strtr(mb_strtolower(strtr($s, ['I' => 'ı', 'İ' => 'i'])), ['ç' => 'c~', 'ğ' => 'g~', 'ı' => 'h~', 'ö' => 'o~', 'ş' => 's~', 'ü' => 'u~']); };
-    return strcmp($anahtar($a), $anahtar($b));
-});
-kontrol($basliklar === $beklenen && count($basliklar) > 1, 'Ada göre sıralama (A-Z): ' . implode(' | ', $basliklar));
-$c = istek('GET', 'kampanyalar.php?sirala=oyuncu');
-$oyuncular = array_map(function ($b) { return (int) $b; }, (preg_match_all('#⚔ (\d+) oyuncu#', $c['govde'], $m) ? $m[1] : []));
-$sirali = $oyuncular;
-rsort($sirali);
-kontrol($oyuncular === $sirali, 'Oyuncu sayısına göre sıralama (çoktan aza)');
-
-// NPC tür filtresi
-$c = istek('GET', 'kampanya.php?id=' . $kId . '&tur=Canavar');
-// Yalnızca NPC kartlarındaki başlıklara bak (inisiyatif aracındaki "hızlı ekle" düğmeleri tüm adları içerir)
-preg_match_all('#<h3>([^<]+)</h3>#', explode('id="seanslar"', $c['govde'])[0], $m);
-kontrol($m[1] === ['Kül Kral Vardrun'], 'NPC tür filtresi çalışıyor (yalnızca Canavar türü listelendi)');
-$c = istek('GET', 'kampanya.php?id=4e8f2a6c0d1b9375');
-kontrol(strpos($c['govde'], 'Henüz kayıt eklenmedi') !== false, 'NPC\'si olmayan kampanyada "Henüz kayıt eklenmedi"');
-$c = istek('GET', 'kampanya.php?id=7b3d9e1c4f8a2065&tur=Canavar');
-kontrol(strpos($c['govde'], 'Uygun kayıt bulunamadı') !== false, 'NPC filtresinde sonuç yoksa "Uygun kayıt bulunamadı"');
-
-// Boş liste
-$kampanyaYedek = file_get_contents($calismaKlasoru . '/kampanyalar.json');
-file_put_contents($calismaKlasoru . '/kampanyalar.json', '[]');
-$c = istek('GET', 'kampanyalar.php');
-kontrol(strpos($c['govde'], 'Henüz kayıt eklenmedi') !== false, 'Kampanya yokken "Henüz kayıt eklenmedi"');
-file_put_contents($calismaKlasoru . '/kampanyalar.json', $kampanyaYedek);
-
-// ---------- Son kontrol ----------
-bolum('Sunucu günlüğü');
-$gunluk = (string) @file_get_contents($calismaKlasoru . '/sunucu.log');
-kontrol(!preg_match('/PHP (Warning|Notice|Fatal|Deprecated|Parse)/', $gunluk), 'Testler boyunca hiçbir PHP uyarısı/hatası oluşmadı');
-
-// ===================================================================
 sunucuyuDurdur();
-echo "\nSonuç: $basarili başarılı, $basarisiz başarısız.\n";
-exit($basarisiz > 0 ? 1 : 0);
+$log = file_get_contents("$calismaKlasoru/sunucu.log");
+kontrol(!preg_match('/PHP (Warning|Notice|Fatal|Deprecated|Parse)/', $log), 'Sunucu gunlugunde PHP uyarisi yok');
+
+echo "\nSonuc: $basarili basarili, $basarisiz basarisiz\n";
+exit($basarisiz ? 1 : 0);

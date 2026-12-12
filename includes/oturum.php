@@ -11,7 +11,7 @@ function oturumuBaslat(): void
     ini_set('session.use_strict_mode', '1');
     // Oturum çerezine JavaScript erişemesin, başka sitelerden gelen POST'larda gönderilmesin
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
-    session_name('KAMPANYADEFTERI');
+    session_name('SIKINTIYOK');
     session_start();
 }
 
@@ -25,7 +25,7 @@ function girisGerekli(): void
 {
     if (!girisYapildiMi()) {
         mesajEkle('hata', 'Bu sayfayı görmek için önce giriş yapmalısınız.');
-        yonlendir('index.php');
+        yonlendir('giris.php');
     }
     // Korunan sayfalar tarayıcı önbelleğine alınmasın: çıkıştan sonra "geri" tuşu
     // eski sayfayı önbellekten gösteremez, sunucuya sorar ve giriş sayfasına yönlenir.
@@ -54,6 +54,7 @@ function girisYap(array $kullanici): void
     session_regenerate_id(true);
     $_SESSION['kullanici_id'] = $kullanici['id'];
     $_SESSION['kullanici_adi'] = $kullanici['kullanici_adi'];
+    $_SESSION['rol'] = $kullanici['rol'] ?? 'oyuncu';
 }
 
 // Oturumdaki her şeyi siler, oturum çerezini geçersiz kılar.
@@ -96,4 +97,24 @@ function csrfKontrol(string $geriAdres): void
 function postMu(): bool
 {
     return $_SERVER['REQUEST_METHOD'] === 'POST';
+}
+
+function yoneticiMi(): bool
+{
+    return girisYapildiMi() && ($_SESSION['rol'] ?? '') === 'yonetici';
+}
+
+function yoneticiGerekli(): void
+{
+    girisGerekli();
+    if (!yoneticiMi()) {
+        mesajEkle('hata', 'Bu işlem için yönetici hesabı gerekiyor. Hiçbir veri değiştirilmedi.');
+        yonlendir('index.php');
+    }
+}
+
+// Kaydi yalnizca sahibi veya yonetici degistirebilir
+function sahibiVeyaYonetici(array $kayit): bool
+{
+    return girisYapildiMi() && ($kayit['kullanici_id'] === $_SESSION['kullanici_id'] || yoneticiMi());
 }

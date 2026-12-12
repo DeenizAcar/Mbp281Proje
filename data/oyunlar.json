@@ -1,0 +1,182 @@
+[
+    {
+        "id": "06f015fe88fc2110",
+        "ad": "Refleks Tuzağı",
+        "aciklama": "Yeşili görünce bas. Ama her renge kanma.",
+        "nasil": "Alan YEŞİL olunca hemen tıkla (veya boşluk tuşu). Başka renkte basarsan puan kaybedersin. 10 tur.",
+        "kategori": "Refleks",
+        "emoji": "⚡",
+        "renk": "#22c55e",
+        "motor": "refleks"
+    },
+    {
+        "id": "24c8511859f7162a",
+        "ad": "Göz Kararı",
+        "aciklama": "Cetvel yok, saat yok. Gözüne güven.",
+        "nasil": "Her turda farklı bir tahmin: süreyi tut, ortayı bul, noktaları say, açıyı ayarla, çubuğu doldur. 8 tur, ne kadar yakınsan o kadar puan.",
+        "kategori": "Zekâ",
+        "emoji": "🎯",
+        "renk": "#0ea5e9",
+        "motor": "goz"
+    },
+    {
+        "id": "fad0876afb3e4aac",
+        "ad": "Mutfak Simyası",
+        "aciklama": "İki malzemeyi karıştır, yeni lezzetler keşfet.",
+        "nasil": "Bir malzemeye, sonra ikincisine dokun. Doğru ikili yeni bir şey üretir. Keşiflerin tarayıcında saklanır.",
+        "kategori": "Zekâ",
+        "emoji": "🍲",
+        "renk": "#f97316",
+        "motor": "simya"
+    },
+    {
+        "id": "4b2fdf69f5eac458",
+        "ad": "Pazarlık Ustası",
+        "aciklama": "Satıcıyı kaçırmadan fiyatı kır.",
+        "nasil": "Teklifini yaz. Çok düşük teklif satıcının sabrını tüketir. 5 ürün; ne kadar ucuza alırsan o kadar puan.",
+        "kategori": "Şans & Strateji",
+        "emoji": "🤝",
+        "renk": "#a855f7",
+        "motor": "pazarlik"
+    },
+    {
+        "id": "285d7b6cf94d8fdc",
+        "ad": "Çay Ocağı",
+        "aciklama": "Tek demlikle başla, mahallenin çay imparatoru ol.",
+        "nasil": "Demliğe tıklayıp çay sat, kazandığınla çırak ve semaver al. Altın bardak çıkarsa kaçırma. İlerlemen saklanır.",
+        "kategori": "Rahatlama",
+        "emoji": "🫖",
+        "renk": "#dc2626",
+        "motor": "cay"
+    },
+    {
+        "id": "b44ebe0ce529219c",
+        "ad": "Sinek Avı",
+        "aciklama": "Sinekleri ez, arılara dokunma.",
+        "nasil": "30 saniye. Sineğe dokun, arıya dokunma. Arka arkaya isabet çarpan kazandırır.",
+        "kategori": "Refleks",
+        "emoji": "🪰",
+        "renk": "#84cc16",
+        "motor": "sinek"
+    },
+    {
+        "id": "1f0ed55138837415",
+        "ad": "Aç Tırtıl",
+        "aciklama": "Yaprak ye, uza, taşlara çarpma.",
+        "nasil": "Ok tuşları, WASD veya kaydırma. Kenardan çıkan öbür taraftan girer. Her 5 yaprakta yeni bir taş belirir.",
+        "kategori": "Macera",
+        "emoji": "🐛",
+        "renk": "#16a34a",
+        "motor": "tirtil"
+    },
+    {
+        "id": "601dbc13db8119d7",
+        "ad": "Kaçak Kartlar",
+        "aciklama": "Eşleştir, ama kartlar yerinde durmuyor.",
+        "nasil": "Aynı çiftleri bul. Her 3 yanlışta kapalı iki kart yer değiştirir, gözünü ayırma.",
+        "kategori": "Zekâ",
+        "emoji": "🃏",
+        "renk": "#ec4899",
+        "motor": "kart"
+    },
+    {
+        "id": "1d72002615a6e191",
+        "ad": "Nota Tekrarı",
+        "aciklama": "Ezgiyi dinle, aynısını çal. Bazen tersten!",
+        "nasil": "Yanan tuşları aynı sırayla bas. Ekranda TERSTEN yazarsa sondan başa bas. Tek hata bitirir.",
+        "kategori": "Zekâ",
+        "emoji": "🎹",
+        "renk": "#6366f1",
+        "motor": "nota"
+    },
+    {
+        "id": "104652d0b3e7145a",
+        "ad": "Harf Çorbası",
+        "aciklama": "Karışmış harflerden kelimeyi çıkar.",
+        "nasil": "İpucuna bak, harflere sırayla dokun (veya yaz). 90 saniye. Pas geçmek puan götürür.",
+        "kategori": "Kelime",
+        "emoji": "🔤",
+        "renk": "#eab308",
+        "motor": "harf"
+    },
+    {
+        "id": "f1edc500eb1136f1",
+        "ad": "Define Avı",
+        "aciklama": "Kazdıkça mesafe öğren, sandıkları bul.",
+        "nasil": "Bir kareyi kaz: sayı, en yakın sandığa kaç adım olduğunu söyler. Kazma hakkın bitmeden 3 sandığı bul.",
+        "kategori": "Macera",
+        "emoji": "🗺️",
+        "renk": "#b45309",
+        "motor": "define"
+    },
+    {
+        "id": "1d1f753805b2d09d",
+        "ad": "Kule Dik",
+        "aciklama": "Doğru anda bırak, göğe kadar çık.",
+        "nasil": "Kayan bloğu tıklayarak veya boşlukla bırak. Taşan kısım kesilir. Tam isabet bonus verir.",
+        "kategori": "Refleks",
+        "emoji": "🏗️",
+        "renk": "#14b8a6",
+        "motor": "kule"
+    },
+    {
+        "id": "67b2e21ecdb80302",
+        "ad": "Patpat Naylon",
+        "aciklama": "Patlat, rahatla, tekrarla.",
+        "nasil": "Kabarcıklara dokun veya basılı tutup gezdir. Altın kabarcıklar 10 puan. Sayfa bitince yenisi gelir.",
+        "kategori": "Rahatlama",
+        "emoji": "🫧",
+        "renk": "#38bdf8",
+        "motor": "patpat"
+    },
+    {
+        "id": "e412e4f5975d1cbc",
+        "ad": "Sakın Basma",
+        "aciklama": "Bu düğmeye basmaman gerekiyor. Cidden.",
+        "nasil": "Basma. Ama basarsan... 40 basışın sonunda ne olduğunu kimse sana söylemeyecek.",
+        "kategori": "Rahatlama",
+        "emoji": "🔴",
+        "renk": "#ef4444",
+        "motor": "dugme"
+    },
+    {
+        "id": "24c53a452661d4d9",
+        "ad": "Yağan Kelimeler",
+        "aciklama": "Kelimeler yere düşmeden yaz.",
+        "nasil": "Düşen kelimeyi kutuya yaz, Enter veya boşluk. Yere değen her kelime bir can götürür.",
+        "kategori": "Kelime",
+        "emoji": "🌧️",
+        "renk": "#3b82f6",
+        "motor": "yazi"
+    },
+    {
+        "id": "3c8f4a6133b41e1d",
+        "ad": "Hesap Makinesi Yok",
+        "aciklama": "60 saniyede kafadan ne kadar çözersin?",
+        "nasil": "Doğru cevabı seç (1-4 tuşları da olur). Seri yaptıkça sorular zorlaşır ve puan artar.",
+        "kategori": "Zekâ",
+        "emoji": "🧮",
+        "renk": "#8b5cf6",
+        "motor": "islem"
+    },
+    {
+        "id": "31cad69ebc195283",
+        "ad": "Fener Labirenti",
+        "aciklama": "Karanlıkta anahtarı bul, kapıdan çık.",
+        "nasil": "Ok tuşları veya ekrandaki yönler. Fenerin sadece yakını aydınlatır. Önce anahtar, sonra kapı. Süre dolmadan kaç kat inersin?",
+        "kategori": "Macera",
+        "emoji": "🔦",
+        "renk": "#475569",
+        "motor": "labirent"
+    },
+    {
+        "id": "b24d4be77066cb0b",
+        "ad": "Zar Cesareti",
+        "aciklama": "Bir daha at mı, puanı sakla mı?",
+        "nasil": "Zar attıkça tur puanın birikir; 1 gelirse tur yanar. Sakla dersen kasaya geçer. 100’e ilk ulaşan kazanır.",
+        "kategori": "Şans & Strateji",
+        "emoji": "🎲",
+        "renk": "#d946ef",
+        "motor": "zar"
+    }
+]

@@ -10,3 +10,6 @@ Thumbs.db
 
 # Test betiğinin geçici çalışma klasörü
 tests/calisma/
+
+# Yerel calistirma ayari
+.claude/

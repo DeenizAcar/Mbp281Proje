@@ -1,34 +1,32 @@
 <?php
 // =====================================================================
-// ayarlar.php — Uygulamanın her yerinde kullanılan sabitler.
-// Dosya yolları ve "izin verilen değerler" listeleri tek yerde durur;
-// doğrulama, formlar ve filtreler bu listeleri okur.
+// ayarlar.php - Uygulamanin her yerinde kullanilan sabitler.
 // =====================================================================
-
 date_default_timezone_set('Europe/Istanbul');
 
-// JSON dosyalarının klasörü. Normalde proje içindeki data/ klasörüdür.
-// Test betiği KD_VERI_KLASORU ortam değişkeniyle geçici bir klasör verir,
-// böylece testler gerçek verilere dokunmaz.
+// JSON klasoru. Test betigi KD_VERI_KLASORU ile gecici klasor verir.
 define('VERI_KLASORU', getenv('KD_VERI_KLASORU') ?: dirname(__DIR__) . '/data');
 
 define('KULLANICI_DOSYASI', VERI_KLASORU . '/users.json');
-define('KAMPANYA_DOSYASI', VERI_KLASORU . '/kampanyalar.json');
-define('NPC_DOSYASI', VERI_KLASORU . '/npc_ve_karakterler.json');
-define('SEANS_DOSYASI', VERI_KLASORU . '/seans_notlari.json');
+define('OYUN_DOSYASI', VERI_KLASORU . '/oyunlar.json');
+define('SKOR_DOSYASI', VERI_KLASORU . '/skorlar.json');
+define('YORUM_DOSYASI', VERI_KLASORU . '/yorumlar.json');
 
-// Formlarda seçilebilen, doğrulamada kabul edilen değerler
-const KAMPANYA_DURUMLARI = ['Hazırlıkta', 'Aktif', 'Tamamlandı'];
-const NPC_TURLERI = ['NPC', 'Oyuncu', 'Canavar'];
+const KATEGORILER = ['Refleks', 'Zekâ', 'Kelime', 'Şans & Strateji', 'Rahatlama', 'Macera'];
+const SIRALAMALAR = [
+    'onerilen' => 'Önerilen sıra',
+    'populer'  => 'En çok oynanan',
+    'puan'     => 'En çok beğenilen',
+    'ad'       => 'Ada göre (A–Z)',
+];
+const EN_YUKSEK_PUAN = 10000000;
 
-// Sıralama seçenekleri: anahtar URL'de gider, değer ekranda görünür
-const KAMPANYA_SIRALAMALARI = [
-    'yeni'   => 'En yeni eklenen',
-    'eski'   => 'En eski eklenen',
-    'ad'     => 'Ada göre (A–Z)',
-    'oyuncu' => 'Oyuncu sayısı (çoktan aza)',
-];
-const NPC_SIRALAMALARI = [
-    'onem' => 'Önem (yüksekten)',
-    'ad'   => 'Ada göre (A–Z)',
-];
+// Oyun motorlari: assets/js/oyunlar/<motor>.js dosyalari
+function motorListesi(): array
+{
+    $liste = [];
+    foreach (glob(dirname(__DIR__) . '/assets/js/oyunlar/*.js') as $dosya) {
+        $liste[] = basename($dosya, '.js');
+    }
+    return $liste;
+}
