@@ -32,7 +32,7 @@ function girisGerekli(): void
     header('Cache-Control: no-store, no-cache, must-revalidate');
 }
 
-// users.json içinde kullanıcı adı ve parolası eşleşen kullanıcıyı bulur.
+// kullanicilar.json içinde kullanıcı adı ve parolası eşleşen kullanıcıyı bulur.
 // Parola düz metin olarak saklanmaz; password_verify girilen parolayı
 // kayıtlı hash ile karşılaştırır. Bulunamazsa null döner.
 function kullaniciDogrula(string $kullaniciAdi, string $parola): ?array

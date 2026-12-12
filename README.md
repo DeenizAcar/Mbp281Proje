@@ -41,7 +41,7 @@ Veriler `data/` klasöründeki **JSON dosyalarında** tutulur.
 ## Kurulum
 
 **XAMPP:** Klasörü `C:\xampp\htdocs\sikinti-yok` olarak kopyalayın, Apache'yi başlatın,
-`http://localhost/sikinti-yok/` adresini açın.
+`http://localhost/sikinti-yok/` adresini açın (XAMPP Apache varsayılan portu 80; portu değiştirdiyseniz ör. `http://localhost:8080/sikinti-yok/`). MAMP için klasör `/Applications/MAMP/htdocs/sikinti-yok`, adres `http://localhost:8888/sikinti-yok/`.
 
 **PHP'nin yerleşik sunucusu:**
 
@@ -63,12 +63,12 @@ XAMPP'ta PHP'nin yolu `C:\xampp\php\php.exe`. Gereksinim: PHP 8.0+. `data/` klas
 
 | Dosya | İçerik |
 |---|---|
-| `data/users.json` | `id`, `kullanici_adi`, `rol`, `parola_hash` |
+| `data/kullanicilar.json` | `id`, `kullanici_adi`, `rol`, `parola_hash` |
 | `data/oyunlar.json` | `id`, `ad`, `aciklama`, `nasil`, `kategori`, `emoji`, `renk`, `motor` |
 | `data/skorlar.json` | `id`, `oyun_id`, `kullanici_id`, `kullanici_adi`, `puan`, `tarih` |
 | `data/yorumlar.json` | `id`, `oyun_id`, `kullanici_id`, `kullanici_adi`, `yildiz`, `metin`, `tarih` |
 
-`data/` klasörü tarayıcıya kapalıdır. Üye olan herkes `users.json`'a yazılır; commit etmeden önce kontrol edin.
+`data/` klasörü tarayıcıya kapalıdır. Üye olan herkes `kullanicilar.json`'a yazılır; commit etmeden önce kontrol edin.
 
 ## Tarayıcıda (localStorage) saklananlar
 

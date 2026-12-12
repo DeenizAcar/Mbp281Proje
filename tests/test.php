@@ -184,7 +184,7 @@ foreach (['profil.php', 'oyun_form.php', 'oyun_sil.php?id=' . $oyunId, 'yorum_fo
     kontrol(istek('GET', $yol)['konum'] === 'giris.php', "$yol giris istiyor");
 }
 kontrol(istek('POST', 'skor_kaydet.php', ['oyun_id' => $oyunId, 'puan' => 5])['kod'] === 401, 'Misafir skor gonderemez');
-foreach (['data/users.json', 'includes/veri.php', '.git/config'] as $yol) {
+foreach (['data/kullanicilar.json', 'includes/veri.php', '.git/config'] as $yol) {
     kontrol(istek('GET', $yol)['kod'] === 403, "$yol disariya kapali");
 }
 
@@ -193,9 +193,9 @@ $csrf = csrfAl('kayit.php');
 $c = istek('POST', 'kayit.php', ['csrf' => $csrf, 'kullanici_adi' => 'DM', 'parola' => '123', 'tekrar' => '123']);
 kontrol(str_contains($c['govde'], 'alınmış') && str_contains($c['govde'], 'en az 6'), 'Alinmis ad ve kisa parola reddediliyor');
 $c = istek('POST', 'kayit.php', ['csrf' => $csrf, 'kullanici_adi' => 'ayse', 'parola' => 'gizli123', 'tekrar' => 'gizli124']);
-kontrol(str_contains($c['govde'], 'aynı değil') && count(veri('users.json')) === 1, 'Farkli parolalar reddediliyor');
+kontrol(str_contains($c['govde'], 'aynı değil') && count(veri('kullanicilar.json')) === 1, 'Farkli parolalar reddediliyor');
 $c = istek('POST', 'kayit.php', ['csrf' => $csrf, 'kullanici_adi' => 'ayse', 'parola' => 'gizli123', 'tekrar' => 'gizli123']);
-$yeni = veri('users.json')[1] ?? [];
+$yeni = veri('kullanicilar.json')[1] ?? [];
 kontrol($c['konum'] === 'index.php' && ($yeni['rol'] ?? '') === 'oyuncu' && password_verify('gizli123', $yeni['parola_hash'] ?? ''), 'Uye olunuyor, parola hash olarak saklaniyor');
 
 bolum('Skor');

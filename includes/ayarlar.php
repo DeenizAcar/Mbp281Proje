@@ -7,7 +7,7 @@ date_default_timezone_set('Europe/Istanbul');
 // JSON klasoru. Test betigi KD_VERI_KLASORU ile gecici klasor verir.
 define('VERI_KLASORU', getenv('KD_VERI_KLASORU') ?: dirname(__DIR__) . '/data');
 
-define('KULLANICI_DOSYASI', VERI_KLASORU . '/users.json');
+define('KULLANICI_DOSYASI', VERI_KLASORU . '/kullanicilar.json');
 define('OYUN_DOSYASI', VERI_KLASORU . '/oyunlar.json');
 define('SKOR_DOSYASI', VERI_KLASORU . '/skorlar.json');
 define('YORUM_DOSYASI', VERI_KLASORU . '/yorumlar.json');

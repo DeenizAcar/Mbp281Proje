@@ -1,0 +1,2 @@
+# Proje git ile indirildiyse .git klasoru ve nokta ile baslayan dosyalar tarayicidan okunamasin
+RedirectMatch 404 /\.

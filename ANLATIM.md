@@ -38,7 +38,7 @@ ile yapılıyor; dosya yarım kalmıyor. JSON bozuksa `VeriHatasi` fırlatılıy
 
 **Silme neden iki adımlı?** GET yalnızca onay sayfası gösterir; silme POST + CSRF ile olur.
 
-**Roller nasıl çalışıyor?** `users.json`'daki `rol` girişte oturuma yazılır. `yoneticiGerekli()` oyun
+**Roller nasıl çalışıyor?** `kullanicilar.json`'daki `rol` girişte oturuma yazılır. `yoneticiGerekli()` oyun
 ekleme/düzenleme/silmeyi korur; `sahibiVeyaYonetici()` yorum ve skorları korur.
 
 **Skor hilesi yapılabilir mi?** Evet. Puan tarayıcıda hesaplanıyor. Sunucu giriş, CSRF, oyun kimliği ve
@@ -55,5 +55,5 @@ sunucuda da doğrulanması gerekirdi.
 3. Üye ol → bir oyun bitir → skor tablosunda görün.
 4. Yorum ekle, düzenle, sil (onay ekranı).
 5. `dm` ile gir → oyun ekle, sil (bağlı yorum/skor sayısı onayda yazıyor).
-6. `…/data/users.json` → 403.
+6. `…/data/kullanicilar.json` → 403.
 7. `php tests/test.php`.
